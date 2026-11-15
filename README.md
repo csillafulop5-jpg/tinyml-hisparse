@@ -43,7 +43,7 @@ python scripts/run_sim.py traces/q17b_oracle_16k.npz \
     --policies lru-hisparse lru fifo random lfu belady --ratios 1 2 4 --csv results/results.csv
 ```
 
-For the **paper-like setting** (about 100k context, 1,000 steps), use a CUDA GPU with at least 40 GB, e.g. through [`notebooks/collect_traces_colab.ipynb`](notebooks/collect_traces_colab.ipynb) on a Colab A100:
+For the **paper-like setting** (about 100k context, 1,000 steps), use a CUDA GPU with at least 40 GB: on MIT Engaging, see [`docs/ENGAGING.md`](docs/ENGAGING.md); on Colab, use [`notebooks/collect_traces_colab.ipynb`](notebooks/collect_traces_colab.ipynb) with an A100. The underlying command:
 
 ```bash
 python scripts/collect_traces.py --model Qwen/Qwen3-1.7B --longbench-v2 --target-len 100000 --yarn 4 \

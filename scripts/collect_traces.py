@@ -23,7 +23,7 @@ from pathlib import Path
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from hisim.collect import SelectionTracer, collect_trace  # noqa: E402
+from hisim.collect import SelectionTracer, apply_yarn, collect_trace  # noqa: E402
 
 
 def pick_device(name):
@@ -63,6 +63,8 @@ def main():
     ap.add_argument("--index", type=int, default=0, help="LongBench-v2 example index (after length filter)")
     ap.add_argument("--target-len", type=int, default=16384,
                     help="truncate the prompt (middle truncation) to this many tokens")
+    ap.add_argument("--min-prompt-frac", type=float, default=0.9,
+                    help="fail if the prompt is shorter than this fraction of --target-len")
     ap.add_argument("--no-chat-template", action="store_true")
     ap.add_argument("--no-thinking", action="store_true", help="disable Qwen3 thinking mode")
     ap.add_argument("--yarn", type=float, default=0, help="YaRN factor for >32k context (Qwen3: 4)")
@@ -111,11 +113,14 @@ def main():
                                        add_generation_prompt=True, enable_thinking=not args.no_thinking)
     input_ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids
     print(f"prompt tokens: {input_ids.shape[1]}")
+    if input_ids.shape[1] < args.min_prompt_frac * args.target_len:
+        sys.exit(f"ERROR: prompt has only {input_ids.shape[1]} tokens, less than "
+                 f"{args.min_prompt_frac:.0%} of --target-len {args.target_len}. Pick a longer example "
+                 f"(e.g. LongBench-v2 index 0, 2, 7, 10, 12) or pass --min-prompt-frac 0.")
 
     config = AutoConfig.from_pretrained(args.model)
     if args.yarn:
-        config.rope_scaling = {"rope_type": "yarn", "factor": args.yarn,
-                               "original_max_position_embeddings": 32768}
+        apply_yarn(config, args.yarn)
     elif input_ids.shape[1] + args.steps > getattr(config, "max_position_embeddings", 1 << 30):
         print("WARNING: context exceeds max_position_embeddings; consider --yarn 4")
     model = AutoModelForCausalLM.from_pretrained(args.model, config=config, dtype=dtype,

@@ -26,6 +26,19 @@ import torch.nn.functional as F
 from .trace import Trace
 
 
+def apply_yarn(config, factor, original_max=32768):
+    """Enable YaRN context extension (Qwen3's recommended way to go beyond 32k).
+    transformers >= 5 stores RoPE settings in `rope_parameters` (which must keep
+    rope_theta); older versions use `rope_scaling`."""
+    yarn = {"rope_type": "yarn", "factor": float(factor), "original_max_position_embeddings": original_max}
+    params = getattr(config, "rope_parameters", None)
+    if isinstance(params, dict):
+        config.rope_parameters = {**params, **yarn}
+    else:
+        config.rope_scaling = yarn
+    config.max_position_embeddings = max(config.max_position_embeddings, int(original_max * factor))
+
+
 class SelectionTracer:
     def __init__(self, num_layers: int, method: str = "oracle", k_tokens: int = 2048,
                  page_size: int = 1, share_across_heads: bool = True,

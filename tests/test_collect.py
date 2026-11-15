@@ -59,6 +59,21 @@ def test_dense_mode_does_not_change_generation():
     assert out[0, 100:].tolist() == gen_traced
 
 
+def test_yarn_config_builds_model():
+    from transformers import Qwen3Config, Qwen3ForCausalLM
+
+    from hisim.collect import apply_yarn
+
+    cfg = Qwen3Config(vocab_size=128, hidden_size=64, intermediate_size=128, num_hidden_layers=1,
+                      num_attention_heads=4, num_key_value_heads=2, head_dim=16,
+                      max_position_embeddings=1024)
+    apply_yarn(cfg, 4, original_max=1024)
+    m = Qwen3ForCausalLM(cfg).eval()  # used to crash: rope_theta lost -> base None
+    assert m.model.rotary_emb.attention_scaling != 1.0  # YaRN actually active
+    assert cfg.max_position_embeddings == 4096
+    m(torch.randint(0, 128, (1, 16)))
+
+
 def test_oracle_matches_manual_topk():
     m = tiny_qwen3()
     tracer = SelectionTracer(3, method="oracle", k_tokens=5)
