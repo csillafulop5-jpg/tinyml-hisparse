@@ -26,8 +26,8 @@ TAG=$(basename "$MODEL" | tr 'A-Z' 'a-z')
 YARN=${YARN:-auto}
 YARN_ARGS=(); SUFFIX=""
 if [ "$YARN" = "on" ] || { [ "$YARN" = "auto" ] && [ "$LEN" -gt 39000 ]; }; then YARN_ARGS=(--yarn 4); fi
-if [ "$YARN" = "on" ] && [ "$LEN" -le 39000 ]; then SUFFIX="_yarn"; fi
-if [ "$YARN" = "off" ] && [ "$LEN" -gt 39000 ]; then SUFFIX="_noyarn"; fi
+# file name says "_yarn" whenever YaRN is used; no suffix = native RoPE
+if [ ${#YARN_ARGS[@]} -gt 0 ]; then SUFFIX="_yarn"; fi
 OUT=traces/${TAG}_oracle_k2048_$((LEN / 1000))k${SUFFIX}_idx${IDX}.npz
 
 python scripts/collect_traces.py --model "$MODEL" --longbench-v2 --index "$IDX" \

@@ -1,0 +1,35 @@
+# Agent guide: hisparse-sim
+
+MIT 6.5940 project. Goal: find GPU KV-cache replacement policies for Top-K sparse attention that beat LRU (HiSparse paper, §4.3). Read README.md for the user-facing view; this file covers what an agent needs to work safely.
+
+## Model of the problem
+- Trace = per decode step t, per layer l: the K=2048 token ids the selector attends to (`selected[t, l, 0, :]`, sorted by score, -1 padded) and their scores.
+- Each layer has an independent GPU cache of `capacity` slots (ratio × K). All of step t's selections must be resident; non-resident ones are misses. Only non-selected residents can be evicted; the policy with the lowest `prio` goes first.
+- The token generated at step t (`new_unit`) is written into the cache for free (not a miss) and protected that step.
+- At capacity = K the policy is irrelevant (all policies give identical numbers). Policy quality shows at 2×K, the headline setting.
+- Metric: mean per-step miss rate (`SimResult.mean_step_miss_rate`). Headline comparison: "gap closed" = (LRU − policy)/(LRU − Bélády) at 2×K, with LRU = `lru-hisparse`.
+
+## Where things are
+- `scripts/bench.py`: main entry point. `--suite small` (default: `traces/*_100k_*.npz`, 3 traces) or `all` (7 traces); `--add NAME...`, `--all-policies`, `--steps N`, `--traces FILES`, `--policy-file F.py`, `--jobs`. Always runs `lru-hisparse` and `belady`, ratios 1, 2, 4. Writes `results/bench_*.csv`.
+- New policies go in `my_policies/<name>.py` (auto-imported, `_*.py` skipped). Template: `my_policies/_template.py`. Don't edit `hisim/` to add a policy.
+- `hisim/policies.py` holds the `Policy` base, `@register`, and the built-ins. `hisim/simulator.py` holds `simulate(trace, policy, capacity)`. `hisim/trace.py` holds `Trace.load(path, with_scores=...)`.
+- `scripts/run_sim.py` is the older single-trace CLI. `scripts/summarize.py` reads `run_sim` CSVs.
+- `scripts/collect_traces.py` collects traces (GPU). The cluster workflow is in `docs/ENGAGING.md` (`engaging_collect.sbatch`, `engaging_sweep.sh`).
+
+## Rules
+- Online policies must use only information up to step t (`sel`, `hit`, `scores`, `new_unit` passed to `update`, plus their own state). Reading `stream[t+1:]` in `reset` is cheating; only `belady` (`offline = True`) may.
+- Score-using policies set `needs_scores = True`. Scores exist only for selected tokens. They are head-averaged attention probabilities (float32) that shrink with context length, so normalize them before mixing across layers or traces.
+- Policies must be vectorized numpy. A full run calls `update` 1,000 × 36 times per (trace, ratio); per-element Python loops over 2,048 ids make a full suite take hours. Current speed: ~5 s per policy, ratio and trace.
+- Don't commit traces (`*.npz`, ~430 MB each, gitignored). They are shared via a Drive zip (`scripts/pack_traces.sh`).
+- Before reporting numbers, use the full 1,000 steps (no `--steps`). Short runs inflate miss rates because of cold start.
+- Run `pytest -q` after touching `hisim/` (15 tests, ~5 s).
+
+## Reference numbers (2×K unless noted; three 100k traces averaged)
+- Ours (Qwen3-4B-Thinking-2507, oracle): 1×K 33.0%, LRU 19.1%, Bélády 12.5%, LRU 4×K 11.4%.
+- Across 7 traces: `lru` is 2% worse than `lru-hisparse` (gap closed −2%), `lfu` −12%, `random` −38%, `fifo` −55%.
+- Paper (GLM-5.1, DSA, 100k): 1×K ~30%, LRU 13.4%, Bélády 8.2%, LRU 4×K 6.7%, Random 16.1%, FIFO 17.2%.
+- If a new policy beats Bélády, it's leaking the future (a bug).
+
+## Known context
+- The `traces_old/` Qwen3-1.7B 64k/100k traces used YaRN (that model's native context is 32k), which made attention much less reusable (~29% LRU 2×K). Don't use them for policy comparison.
+- Trace file names: `_yarn` marks YaRN; no suffix means native RoPE. Older copies on the cluster may still say `_noyarn`, which also means native RoPE.

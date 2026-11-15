@@ -1,0 +1,250 @@
+#!/usr/bin/env python
+"""One-command benchmark: replay every trace in traces/ under a set of cache policies.
+
+    python scripts/bench.py                          # small: the 100k traces (paper setting), LRU + Belady
+    python scripts/bench.py --suite all              # every trace in traces/ (adds the 16k-128k sweep)
+    python scripts/bench.py --add lfu my-policy      # LRU + Belady + extra policies
+    python scripts/bench.py --all-policies           # every registered policy
+    python scripts/bench.py --steps 200              # replay only the first 200 decode steps (quicker)
+    python scripts/bench.py --list                   # show available traces and policies
+
+Your own policies: put a .py file in my_policies/ (see my_policies/_template.py). Every file
+there not starting with "_" is imported automatically, so its @register("name") policies
+can be used with --add name. You can also load a file from anywhere with --policy-file.
+
+Metrics (per trace and averaged over traces):
+  miss @ r x K   mean per-step miss rate with a cache of r x K slots (the paper's metric)
+  removes        fraction of the 1 x K (no reuse) misses removed at 2 x K
+  gap closed     how far a policy gets from LRU toward Belady at 2 x K:
+                 (LRU - policy) / (LRU - Belady); 0% = as good as LRU, 100% = optimal
+Every run is also saved to results/bench_<suite>_<time>.csv (summarize.py can read it).
+"""
+
+import argparse
+import csv
+import glob
+import importlib.util
+import multiprocessing as mp
+import os
+import queue
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from hisim import POLICIES, Trace, simulate  # noqa: E402
+
+BASELINES = ["lru-hisparse", "belady"]
+SUITES = {"small": "traces/*_100k_*.npz", "all": "traces/*.npz"}  # which traces each suite runs
+
+
+# ---------------------------------------------------------------- policy plugins
+def load_policy_files(extra_files=()):
+    files = sorted(p for p in (ROOT / "my_policies").glob("*.py") if not p.name.startswith("_"))
+    files += [Path(f) for f in extra_files]
+    for f in files:
+        spec = importlib.util.spec_from_file_location(f"user_policy_{f.stem}", f)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)  # its @register(...) calls add to POLICIES
+    return files
+
+
+# ---------------------------------------------------------------- one trace (runs in a worker)
+def run_trace(path, policies, ratios, steps, layers, seed, policy_files, progress=None):
+    load_policy_files(policy_files)  # workers start fresh, so register user policies again
+    need_scores = any(POLICIES[p].needs_scores for p in policies)
+    tr = Trace.load(path, with_scores=need_scores)
+    if steps:
+        tr = tr.slice_steps(0, steps)
+    lay = parse_layers(layers, tr.num_layers)
+    rows, t0 = [], time.time()
+    for r in ratios:
+        cap = int(round(r * tr.k))
+        for p in policies:
+            res = simulate(tr, p, cap, layers=lay, seed=seed)
+            rows.append(dict(trace=Path(path).name, policy=p, capacity=cap, ratio=r,
+                             mean_step_miss=res.mean_step_miss_rate(0, lay),
+                             overall_miss=res.overall_miss_rate(0, lay), steps=tr.num_steps,
+                             new_token="insert", layers=layers or "all"))
+            if progress is not None:
+                progress.put(f"{p} @ {r:g}xK on {Path(path).stem.split('_k2048_')[-1]}")
+    return path, rows, time.time() - t0, tr.prompt_len
+
+
+class Status:
+    """One self-updating progress line on a terminal; plain lines when output is redirected."""
+
+    def __init__(self, total, t0):
+        self.total, self.done, self.t0, self.last = total, 0, t0, "starting..."
+        self.tty = sys.stdout.isatty()
+        self.draw()
+
+    @staticmethod
+    def _clock(sec):
+        m, s = divmod(int(sec), 60)
+        return f"{m}:{s:02d}"
+
+    def line(self):
+        el = time.time() - self.t0
+        eta = self._clock(el / self.done * (self.total - self.done)) if self.done else "?"
+        n = int(20 * self.done / self.total)
+        return (f"[{'#' * n}{'.' * (20 - n)}] {self.done}/{self.total} runs  elapsed {self._clock(el)}  "
+                f"left ~{eta}  | last: {self.last}")
+
+    def draw(self):
+        if self.tty:
+            print("\r\033[K" + self.line(), end="", flush=True)
+
+    def tick(self, msg):
+        self.done, self.last = self.done + 1, msg
+        if self.tty:
+            self.draw()
+        else:
+            print(self.line(), flush=True)
+
+    def log(self, msg):  # a permanent line above the progress line
+        if self.tty:
+            print("\r\033[K" + msg, flush=True)
+        else:
+            print(msg, flush=True)
+        self.draw()
+
+    def finish(self):
+        if self.tty:
+            print("\r\033[K" + self.line(), flush=True)
+
+
+def parse_layers(s, L):
+    if not s:
+        return None
+    out = set()
+    for part in s.split(","):
+        a, _, b = part.partition("-")
+        out.update(range(int(a), int(b or a) + 1))
+    return sorted(x for x in out if x < L)
+
+
+# ---------------------------------------------------------------- reporting
+def pct(x):
+    return f"{x * 100:5.1f}%" if x is not None else "    - "
+
+
+def print_table(title, miss, policies, ratios):
+    """miss[(policy, ratio)] -> miss rate."""
+    lru, bel = miss.get(("lru-hisparse", 2.0)), miss.get(("belady", 2.0))
+    r1 = miss.get(("lru-hisparse", 1.0))
+    cols = [f"{r:g}xK" for r in ratios]
+    hdr = f"  {'policy':<16}" + "".join(f"{c:>8}" for c in cols) + f"{'removes':>10}{'gap closed':>12}"
+    print(f"\n{title}\n{hdr}\n  " + "-" * (len(hdr) - 2))
+    for p in policies:
+        m2 = miss.get((p, 2.0))
+        rem = 1 - m2 / r1 if (m2 is not None and r1) else None
+        gap = (lru - m2) / (lru - bel) if None not in (m2, lru, bel) and lru > bel else None
+        tag = "  (offline bound)" if POLICIES[p].offline else ""
+        print(f"  {p:<16}" + "".join(f"{pct(miss.get((p, r))):>8}" for r in ratios)
+              + f"{pct(rem):>10}{pct(gap):>12}{tag}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--suite", choices=SUITES, default="small",
+                    help="small = the 100k-context traces (the paper's setting); all = every trace")
+    ap.add_argument("--steps", type=int, help="only replay the first N decode steps (default: all)")
+    ap.add_argument("--add", nargs="+", default=[], metavar="POLICY",
+                    help="policies to run in addition to lru-hisparse and belady")
+    ap.add_argument("--all-policies", action="store_true", help="run every registered policy")
+    ap.add_argument("--policy-file", nargs="+", default=[], help="extra .py files that register policies")
+    ap.add_argument("--traces", nargs="+", help="trace files or globs (overrides --suite)")
+    ap.add_argument("--ratios", nargs="+", type=float, default=[1.0, 2.0, 4.0], help="cache size / K")
+    ap.add_argument("--layers", default="", help="only these layers, e.g. '2-35'")
+    ap.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1), help="traces in parallel")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--no-csv", action="store_true", help="don't save results/bench_*.csv")
+    ap.add_argument("--list", action="store_true", help="list traces and policies, then exit")
+    args = ap.parse_args()
+    os.chdir(ROOT)
+
+    loaded = load_policy_files(args.policy_file)
+    pats = args.traces or [SUITES[args.suite]]
+    traces = sorted({f for pat in pats for f in (glob.glob(pat) or ([pat] if Path(pat).exists() else []))})
+
+    if args.list:
+        print("traces:")
+        for t in traces:
+            print(f"  {t}  ({Path(t).stat().st_size / 1e6:.0f} MB)")
+        print("policies:")
+        for name, cls in sorted(POLICIES.items()):
+            flags = [f for f, on in (("offline", cls.offline), ("needs scores", cls.needs_scores)) if on]
+            print(f"  {name:<16}{', '.join(flags)}")
+        if loaded:
+            print("loaded policy files:", ", ".join(str(f.relative_to(ROOT) if f.is_relative_to(ROOT) else f)
+                                                    for f in loaded))
+        return
+
+    if not traces:
+        sys.exit("no traces found. Put .npz files in traces/ (or pass --traces), see README.md.")
+    policies = sorted(POLICIES) if args.all_policies else list(dict.fromkeys(BASELINES + args.add))
+    unknown = [p for p in policies if p not in POLICIES]
+    if unknown:
+        sys.exit(f"unknown policy {unknown}. Available: {sorted(POLICIES)}\n"
+                 f"(is your file in my_policies/ and does it use @register(\"name\")?)")
+    # order: LRU first, Belady last, the rest in between
+    policies = sorted(policies, key=lambda p: (p != "lru-hisparse", POLICIES[p].offline, p))
+    ratios = sorted(set(args.ratios) | {1.0, 2.0})  # 1x and 2x are needed for removes / gap closed
+    steps = args.steps
+
+    print(f"suite={args.suite if not args.traces else 'custom'} steps={steps or 'all'} traces={len(traces)} policies={policies} "
+          f"ratios={ratios} jobs={args.jobs}")
+    results, t0 = {}, time.time()
+    status = Status(len(traces) * len(ratios) * len(policies), t0)
+    with mp.Manager() as mgr, ProcessPoolExecutor(max_workers=args.jobs) as ex:
+        progress = mgr.Queue()
+        futs = {ex.submit(run_trace, t, policies, ratios, steps, args.layers, args.seed, args.policy_file,
+                          progress) for t in traces}
+        while futs:
+            try:  # one message per finished (policy, ratio) run
+                status.tick(progress.get(timeout=1.0))
+            except queue.Empty:
+                status.draw()  # keep the clock moving
+            for f in [f for f in futs if f.done()]:
+                futs.remove(f)
+                path, rows, dt, plen = f.result()
+                results[path] = (rows, plen)
+                status.log(f"  done: {Path(path).name}  ({dt:.0f}s)")
+        while not progress.empty():
+            status.tick(progress.get())
+    status.finish()
+
+    all_rows = []
+    for path in traces:  # stable order
+        rows, plen = results[path]
+        all_rows += rows
+        miss = {(r["policy"], r["ratio"]): r["mean_step_miss"] for r in rows}
+        print_table(f"{Path(path).stem}   (prompt {plen:,} tokens, {rows[0]['steps']} steps)",
+                    miss, policies, ratios)
+
+    if len(traces) > 1:
+        avg = {}
+        for key in {(r["policy"], r["ratio"]) for r in all_rows}:
+            vals = [r["mean_step_miss"] for r in all_rows if (r["policy"], r["ratio"]) == key]
+            avg[key] = sum(vals) / len(vals)
+        print_table(f"AVERAGE over {len(traces)} traces", avg, policies, ratios)
+    if steps and steps < 1000:
+        print(f"\nnote: only {steps} steps. Cold-start misses weigh more, so absolute miss rates are higher than "
+              "with all 1000 steps.\nCompare policies against each other (gap closed).")
+
+    if not args.no_csv:
+        out = ROOT / "results" / f"bench_{args.suite}_{datetime.now():%Y%m%d_%H%M%S}.csv"
+        out.parent.mkdir(exist_ok=True)
+        with open(out, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(all_rows[0]))
+            w.writeheader()
+            w.writerows(all_rows)
+        print(f"\nsaved {out.relative_to(ROOT)}   (total {time.time() - t0:.0f}s)")
+
+
+if __name__ == "__main__":
+    main()

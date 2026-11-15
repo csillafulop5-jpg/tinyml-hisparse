@@ -117,6 +117,8 @@ rsync -av csilla@orcd-login.mit.edu:~/hisparse-sim/traces/ \
   /Users/csillafulop/MIT/Fall2026/6.5940/hisparse-sim/traces/
 ```
 
+Then benchmark locally with `python scripts/bench.py` (see the README). Note that traces on Engaging made before the naming change still have `_noyarn` in their names; locally they were renamed without it. Only `_yarn` marks YaRN traces now.
+
 ## Troubleshooting
 
 * **Stuck in `PD` for a long time:** in `scripts/engaging_collect.sbatch`, change `--gres=gpu:l40s:1` to `gpu:h200:1` or `gpu:h100:1`. Or switch the partition to `mit_preemptable` and add the line `#SBATCH --requeue`.
