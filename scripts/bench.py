@@ -6,6 +6,7 @@
     python scripts/bench.py --add lfu my-policy      # LRU + Belady + extra policies
     python scripts/bench.py --all-policies           # every registered policy
     python scripts/bench.py --steps 200              # replay only the first 200 decode steps (quicker)
+    python scripts/bench.py --topk 512               # smaller Top-K: keep each step's 512 best-scored ids
     python scripts/bench.py --list                   # show available traces and policies
 
 Your own policies: put a .py file in my_policies/ (see my_policies/_template.py). Every file
@@ -27,6 +28,7 @@ import importlib.util
 import multiprocessing as mp
 import os
 import queue
+import re
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -38,7 +40,7 @@ sys.path.insert(0, str(ROOT))
 from hisim import POLICIES, Trace, simulate  # noqa: E402
 
 BASELINES = ["lru-hisparse", "belady"]
-SUITES = {"small": "traces/*_100k_*.npz", "all": "traces/*.npz"}  # which traces each suite runs
+SUITES = {"small": "traces/*_k2048_100k_*.npz", "all": "traces/*_k2048_*.npz"}  # K=2048 only: never average across K; use --traces for others
 
 
 # ---------------------------------------------------------------- policy plugins
@@ -53,24 +55,33 @@ def load_policy_files(extra_files=()):
 
 
 # ---------------------------------------------------------------- one trace (runs in a worker)
-def run_trace(path, policies, ratios, steps, layers, seed, policy_files, progress=None):
+def run_trace(path, policies, ratios, steps, layers, seed, policy_files, progress=None, topk=None):
     load_policy_files(policy_files)  # workers start fresh, so register user policies again
     need_scores = any(POLICIES[p].needs_scores for p in policies)
     tr = Trace.load(path, with_scores=need_scores)
     if steps:
         tr = tr.slice_steps(0, steps)
+    if topk:
+        # selections are sorted by score (best first), so the first `topk` ids are exactly
+        # the Top-`topk` selection; a larger K than the trace was collected with is impossible
+        if topk > tr.k:
+            raise ValueError(f"--topk {topk} > trace K {tr.k} ({path}); collect a new trace")
+        tr.selected = tr.selected[..., :topk]
+        if tr.scores is not None:
+            tr.scores = tr.scores[..., :topk]
     lay = parse_layers(layers, tr.num_layers)
     rows, t0 = [], time.time()
+    short = re.split(r"_k\d+_", Path(path).stem)[-1]  # e.g. 100k_idx0
     for r in ratios:
         cap = int(round(r * tr.k))
         for p in policies:
             res = simulate(tr, p, cap, layers=lay, seed=seed)
             rows.append(dict(trace=Path(path).name, policy=p, capacity=cap, ratio=r,
-                             mean_step_miss=res.mean_step_miss_rate(0, lay),
+                             topk=tr.k, mean_step_miss=res.mean_step_miss_rate(0, lay),
                              overall_miss=res.overall_miss_rate(0, lay), steps=tr.num_steps,
                              new_token="insert", layers=layers or "all"))
             if progress is not None:
-                progress.put(f"{p} @ {r:g}xK on {Path(path).stem.split('_k2048_')[-1]}")
+                progress.put(f"{p} @ {r:g}xK on {short}")
     return path, rows, time.time() - t0, tr.prompt_len
 
 
@@ -159,6 +170,7 @@ def main():
     ap.add_argument("--policy-file", nargs="+", default=[], help="extra .py files that register policies")
     ap.add_argument("--traces", nargs="+", help="trace files or globs (overrides --suite)")
     ap.add_argument("--ratios", nargs="+", type=float, default=[1.0, 2.0, 4.0], help="cache size / K")
+    ap.add_argument("--topk", type=int, help="truncate selections to the top N per step (N <= trace K)")
     ap.add_argument("--layers", default="", help="only these layers, e.g. '2-35'")
     ap.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1), help="traces in parallel")
     ap.add_argument("--seed", type=int, default=0)
@@ -197,13 +209,13 @@ def main():
     steps = args.steps
 
     print(f"suite={args.suite if not args.traces else 'custom'} steps={steps or 'all'} traces={len(traces)} policies={policies} "
-          f"ratios={ratios} jobs={args.jobs}")
+          f"ratios={ratios} topk={args.topk or 'trace'} jobs={args.jobs}")
     results, t0 = {}, time.time()
     status = Status(len(traces) * len(ratios) * len(policies), t0)
     with mp.Manager() as mgr, ProcessPoolExecutor(max_workers=args.jobs) as ex:
         progress = mgr.Queue()
         futs = {ex.submit(run_trace, t, policies, ratios, steps, args.layers, args.seed, args.policy_file,
-                          progress) for t in traces}
+                          progress, args.topk) for t in traces}
         while futs:
             try:  # one message per finished (policy, ratio) run
                 status.tick(progress.get(timeout=1.0))
@@ -237,7 +249,7 @@ def main():
               "with all 1000 steps.\nCompare policies against each other (gap closed).")
 
     if not args.no_csv:
-        out = ROOT / "results" / f"bench_{args.suite}_{datetime.now():%Y%m%d_%H%M%S}.csv"
+        out = ROOT / "results" / f"bench_{args.suite}{f'_k{args.topk}' if args.topk else ''}_{datetime.now():%Y%m%d_%H%M%S}.csv"
         out.parent.mkdir(exist_ok=True)
         with open(out, "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(all_rows[0]))
