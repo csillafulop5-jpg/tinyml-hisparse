@@ -87,12 +87,13 @@ def run_trace(path, policies, ratios, steps, layers, seed, policy_files, progres
 
 
 class Status:
-    """Progress, refreshed at most every EVERY seconds: one short line updated in place on a
-    terminal, plain lines when redirected. Example:
+    """Progress: one short line updated in place on a terminal (every second), plain lines
+    every 5 s when redirected. Example:
         [####......] 45/112  1:30, ~5:32 left  arc 2xK 100k_idx0
     """
 
-    EVERY = 5.0
+    EVERY = 1.0        # seconds between refreshes on a terminal
+    EVERY_FILE = 5.0   # when output is redirected to a file, print a line every 5 s instead
 
     def __init__(self, total, t0):
         self.total, self.done, self.t0, self.last = total, 0, t0, "starting..."
@@ -115,7 +116,7 @@ class Status:
         return text
 
     def draw(self, force=False):
-        if not force and time.time() - self.shown < self.EVERY:
+        if not force and time.time() - self.shown < (self.EVERY if self.tty else self.EVERY_FILE):
             return
         self.shown, self.shown_done = time.time(), self.done
         if self.tty:
