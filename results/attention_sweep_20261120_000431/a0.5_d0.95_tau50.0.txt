@@ -1,0 +1,64 @@
+alpha=0.5, decay=0.95, tau=50.0
+Command: C:\Users\RongS\projects\tinyml\tinyml-hisparse\.venv\Scripts\python.exe C:\Users\RongS\projects\tinyml\tinyml-hisparse\scripts\bench.py --add attention-recency --steps 1000
+
+suite=small steps=1000 traces=3 policies=['lru-hisparse', 'attention-recency', 'belady'] ratios=[1.0, 2.0, 4.0] topk=trace jobs=4
+[....................] 1/27 runs  elapsed 0:20  left ~8:51  | last: lru-hisparse @ 1xK on 100k_idx0
+[#...................] 2/27 runs  elapsed 0:20  left ~4:16  | last: lru-hisparse @ 1xK on 100k_idx7
+[##..................] 3/27 runs  elapsed 0:20  left ~2:44  | last: lru-hisparse @ 1xK on 100k_idx2
+[##..................] 4/27 runs  elapsed 0:40  left ~3:52  | last: attention-recency @ 1xK on 100k_idx0
+[###.................] 5/27 runs  elapsed 0:40  left ~2:57  | last: attention-recency @ 1xK on 100k_idx7
+[####................] 6/27 runs  elapsed 0:40  left ~2:21  | last: attention-recency @ 1xK on 100k_idx2
+[#####...............] 7/27 runs  elapsed 0:55  left ~2:38  | last: belady @ 1xK on 100k_idx0
+[#####...............] 8/27 runs  elapsed 0:55  left ~2:12  | last: belady @ 1xK on 100k_idx7
+[######..............] 9/27 runs  elapsed 0:55  left ~1:51  | last: belady @ 1xK on 100k_idx2
+[#######.............] 10/27 runs  elapsed 1:12  left ~2:02  | last: lru-hisparse @ 2xK on 100k_idx0
+[########............] 11/27 runs  elapsed 1:12  left ~1:45  | last: lru-hisparse @ 2xK on 100k_idx7
+[########............] 12/27 runs  elapsed 1:12  left ~1:30  | last: lru-hisparse @ 2xK on 100k_idx2
+[#########...........] 13/27 runs  elapsed 1:35  left ~1:43  | last: attention-recency @ 2xK on 100k_idx7
+[##########..........] 14/27 runs  elapsed 1:36  left ~1:29  | last: attention-recency @ 2xK on 100k_idx0
+[###########.........] 15/27 runs  elapsed 1:36  left ~1:17  | last: attention-recency @ 2xK on 100k_idx2
+[###########.........] 16/27 runs  elapsed 1:53  left ~1:18  | last: belady @ 2xK on 100k_idx7
+[############........] 17/27 runs  elapsed 1:53  left ~1:07  | last: belady @ 2xK on 100k_idx0
+[#############.......] 18/27 runs  elapsed 1:54  left ~0:57  | last: belady @ 2xK on 100k_idx2
+[##############......] 19/27 runs  elapsed 2:11  left ~0:55  | last: lru-hisparse @ 4xK on 100k_idx7
+[##############......] 20/27 runs  elapsed 2:11  left ~0:46  | last: lru-hisparse @ 4xK on 100k_idx0
+[###############.....] 21/27 runs  elapsed 2:12  left ~0:37  | last: lru-hisparse @ 4xK on 100k_idx2
+[################....] 22/27 runs  elapsed 2:41  left ~0:36  | last: attention-recency @ 4xK on 100k_idx7
+[#################...] 23/27 runs  elapsed 2:41  left ~0:28  | last: attention-recency @ 4xK on 100k_idx2
+[#################...] 24/27 runs  elapsed 2:42  left ~0:20  | last: attention-recency @ 4xK on 100k_idx0
+[##################..] 25/27 runs  elapsed 2:59  left ~0:14  | last: belady @ 4xK on 100k_idx7
+[###################.] 26/27 runs  elapsed 3:00  left ~0:06  | last: belady @ 4xK on 100k_idx2
+  done: qwen3-4b-thinking-2507_oracle_k2048_100k_idx7.npz  (175s)
+[####################] 27/27 runs  elapsed 3:00  left ~0:00  | last: belady @ 4xK on 100k_idx0
+  done: qwen3-4b-thinking-2507_oracle_k2048_100k_idx2.npz  (175s)
+  done: qwen3-4b-thinking-2507_oracle_k2048_100k_idx0.npz  (176s)
+
+qwen3-4b-thinking-2507_oracle_k2048_100k_idx0   (prompt 99,946 tokens, 1000 steps)
+  policy               1xK     2xK     4xK   removes  gap closed
+  --------------------------------------------------------------
+  lru-hisparse       34.5%   21.2%   13.1%     38.5%        0.0%
+  attention-recency   34.5%   20.2%   12.9%     41.5%       14.1%
+  belady             34.5%   13.9%    7.6%     59.6%      100.0%  (offline bound)
+
+qwen3-4b-thinking-2507_oracle_k2048_100k_idx2   (prompt 99,946 tokens, 1000 steps)
+  policy               1xK     2xK     4xK   removes  gap closed
+  --------------------------------------------------------------
+  lru-hisparse       32.1%   18.7%   11.9%     41.6%        0.0%
+  attention-recency   32.1%   18.0%   11.8%     43.9%       11.7%
+  belady             32.1%   12.5%    7.2%     61.0%      100.0%  (offline bound)
+
+qwen3-4b-thinking-2507_oracle_k2048_100k_idx7   (prompt 99,946 tokens, 1000 steps)
+  policy               1xK     2xK     4xK   removes  gap closed
+  --------------------------------------------------------------
+  lru-hisparse       32.3%   17.5%    9.4%     45.9%        0.0%
+  attention-recency   32.3%   16.5%    9.2%     49.0%       15.2%
+  belady             32.3%   11.0%    5.4%     65.9%      100.0%  (offline bound)
+
+AVERAGE over 3 traces
+  policy               1xK     2xK     4xK   removes  gap closed
+  --------------------------------------------------------------
+  lru-hisparse       33.0%   19.2%   11.4%     42.0%        0.0%
+  attention-recency   33.0%   18.2%   11.3%     44.7%       13.7%
+  belady             33.0%   12.5%    6.8%     62.1%      100.0%  (offline bound)
+
+saved results\bench_small_20261120_003744.csv   (total 181s)

@@ -1,0 +1,19 @@
+ATTENTION + RECENCY HYPERPARAMETER SWEEP
+======================================================================================
+Steps: 200
+Suite: small
+Successful configurations: 2
+Ranking: lowest average 2xK miss rate
+
+Rank   Alpha    Decay     Tau          1xK       2xK       4xK        Gap
+--------------------------------------------------------------------------------------
+1      0.25     0.95      50.0      37.70%   22.40%   14.20%     9.40%
+2      0.25     0.95      20.0      37.70%   22.70%   14.30%     5.00%
+
+BEST CONFIGURATION
+----------------------------------------
+Alpha: 0.25
+Decay: 0.95
+Tau: 50.0
+2xK miss rate: 22.40%
+Gap closed: 9.40%
