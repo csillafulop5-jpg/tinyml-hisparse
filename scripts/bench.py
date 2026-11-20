@@ -82,13 +82,15 @@ def run_trace(path, policies, ratios, steps, layers, seed, policy_files, progres
                              overall_miss=res.overall_miss_rate(0, lay), steps=tr.num_steps,
                              layers=layers or "all"))
             if progress is not None:
-                progress.put(f"{p} @ {r:g}xK on {short}")
+                progress.put(f"{p} {r:g}xK {short}")
     return path, rows, time.time() - t0, tr.prompt_len
 
 
 class Status:
-    """Progress, refreshed at most every EVERY seconds: one line updated in place on a
-    terminal (cut to the terminal width so it never wraps), plain lines when redirected."""
+    """Progress, refreshed at most every EVERY seconds: one short line updated in place on a
+    terminal, plain lines when redirected. Example:
+        [####......] 45/112  1:30, ~5:32 left  arc 2xK 100k_idx0
+    """
 
     EVERY = 5.0
 
@@ -106,10 +108,9 @@ class Status:
     def line(self):
         el = time.time() - self.t0
         eta = self._clock(el / self.done * (self.total - self.done)) if self.done else "?"
-        n = int(20 * self.done / self.total)
-        text = (f"[{'#' * n}{'.' * (20 - n)}] {self.done}/{self.total} runs  elapsed {self._clock(el)}  "
-                f"left ~{eta}  | last: {self.last}")
-        if self.tty:
+        n = int(10 * self.done / self.total)
+        text = f"[{'#' * n}{'.' * (10 - n)}] {self.done}/{self.total}  {self._clock(el)}, ~{eta} left  {self.last}"
+        if self.tty:  # safety net for very narrow terminals: a wrapped line can't be redrawn in place
             text = text[: shutil.get_terminal_size().columns - 1]
         return text
 
