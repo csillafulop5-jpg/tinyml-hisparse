@@ -14,7 +14,8 @@ tier3 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tier3)
 
 ALL = [tier3.Tier3Any, tier3.Tier3Streaks, tier3.ARC3Any, tier3.ARC3Streaks,
-       tier3.Tier3AnyAging, tier3.Tier3StreaksAging, tier3.ARC3RateAny, tier3.ARC3RateStreaks]
+       tier3.Tier3AnyAging, tier3.Tier3StreaksAging, tier3.ARC3RateAny, tier3.ARC3RateStreaks,
+       tier3.Tier3Bonus]
 
 
 def test_tiers_follow_the_selection_history():
@@ -75,3 +76,13 @@ def test_aging_demotes_stale_tokens():
 def test_rate_weights_normalize_by_ghost_list_size():
     w = tier3.ARC3RateAny()._weights(np.array([10.0, 5.0, 100.0]), np.array([100.0, 10.0, 4000.0]))
     assert np.allclose(w, [0.1, 0.5, 0.025])
+
+
+def test_bonus_zero_is_lru_ranking():
+    p = tier3.Tier3Bonus()
+    p.setup(10, 10, [np.array([0])], np.full(1, -1), None)
+    p.n_long[:3] = [2, 1, 0]
+    p.last_use[:3] = [1, 5, 8]
+    assert list(np.argsort(p.victim_priority(9, np.array([0, 1, 2])))) == [0, 1, 2]   # bonus 0: LRU
+    p.bonus = 100.0
+    assert list(np.argsort(p.victim_priority(9, np.array([0, 1, 2])))) == [2, 1, 0]   # huge: tiers

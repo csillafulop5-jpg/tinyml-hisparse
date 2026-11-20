@@ -233,3 +233,57 @@ class ARC3RateAny(_ARC3Rate):
 @register("arc3r-streaks")
 class ARC3RateStreaks(_ARC3Rate):
     STRICT = True
+
+
+class _Tier3Bonus(_Tier3):
+    """Recency plus an adaptive tier bonus: a token ranks as if it had been used
+    `bonus * tier` steps more recently than it was (T1 +0, S +bonus, T3 +2*bonus).
+    bonus = 0 is plain LRU, a huge bonus is the strict tiers (tier3-*).
+
+    The bonus tunes itself from ghosts (each evicted token is remembered with its tier; the
+    last c evictions are kept). Each step, the ghost-hit rate PER GHOST of the higher tiers
+    (S + T3) is compared with T1's: if evicted higher-tier tokens are needed again more often,
+    bonus grows by the number of those ghost hits, otherwise it shrinks by T1's ghost hits
+    (like ARC's p, in steps instead of slots)."""
+
+    def reset(self, n_units, stream, new_units, scores):
+        super().reset(n_units, stream, new_units, scores)
+        self.bonus = 0.0
+        self.ghost = np.full(n_units, -1, dtype=np.int8)   # tier at eviction, -1 = not a ghost
+        self.ghost_list = np.empty(0, dtype=np.int64)       # oldest first
+
+    def victim_priority(self, t, units):
+        return self.last_use[units] + self.bonus * self.tier(units)
+
+    def evicted(self, t, units):
+        self.ghost[units] = self.tier(units)
+        gl = np.concatenate([self.ghost_list[self.ghost[self.ghost_list] >= 0], units])
+        rev = gl[::-1]                                       # keep each id's latest eviction
+        _, first = np.unique(rev, return_index=True)
+        gl = rev[np.sort(first)][::-1]
+        if len(gl) > self.capacity:                          # remember the last c evictions
+            self.ghost[gl[: len(gl) - self.capacity]] = -1
+            gl = gl[len(gl) - self.capacity:]
+        self.ghost_list = gl
+
+    def update(self, t, sel, hit, new_unit, new_inserted, scores):
+        missing = sel[~hit]
+        g = self.ghost[missing]
+        live = self.ghost_list[self.ghost[self.ghost_list] >= 0]
+        n_lo = int((self.ghost[live] == T1).sum())
+        n_hi = len(live) - n_lo
+        h_lo = int((g == T1).sum())
+        h_hi = int((g > T1).sum())
+        r_lo = h_lo / n_lo if n_lo else 0.0
+        r_hi = h_hi / n_hi if n_hi else 0.0
+        if r_hi > r_lo:
+            self.bonus += h_hi
+        elif r_lo > r_hi:
+            self.bonus = max(0.0, self.bonus - h_lo)
+        self.ghost[missing] = -1
+        super().update(t, sel, hit, new_unit, new_inserted, scores)
+
+
+@register("tier3-bonus")
+class Tier3Bonus(_Tier3Bonus):
+    STRICT = True
