@@ -42,7 +42,6 @@ def main():
     ap.add_argument("--max-steps", type=int, default=None, help="only replay the first N decode steps")
     ap.add_argument("--warmup", type=int, default=0, help="exclude the first N steps from the metric")
     ap.add_argument("--layers", default="", help="e.g. '2-27' to skip Quest's dense layers 0,1")
-    ap.add_argument("--new-token", choices=["insert", "exclude"], default="insert")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--csv", help="append results to this CSV file")
     ap.add_argument("--per-layer", action="store_true", help="also print per-layer miss rates")
@@ -60,7 +59,7 @@ def main():
     for cap in caps:
         for p in args.policies:
             t0 = time.time()
-            r = simulate(tr, p, cap, new_token=args.new_token, layers=layers, seed=args.seed)
+            r = simulate(tr, p, cap, layers=layers, seed=args.seed)
             ms, ov = r.mean_step_miss_rate(args.warmup, layers), r.overall_miss_rate(args.warmup, layers)
             dt = time.time() - t0
             print(f"{p:<14}{cap:>9}{cap / tr.k:>6.2f}{ms * 100:>10.2f}%{ov * 100:>8.2f}%{dt:>6.1f}s")
@@ -69,7 +68,7 @@ def main():
                 print("    per-layer:", " ".join(f"{x * 100:.1f}" for x in pl if not np.isnan(x)))
             rows.append(dict(trace=Path(args.trace).name, policy=p, capacity=cap, ratio=cap / tr.k,
                              mean_step_miss=ms, overall_miss=ov, steps=tr.num_steps,
-                             new_token=args.new_token, layers=args.layers or "all"))
+                             layers=args.layers or "all"))
         print()
 
     if args.csv:

@@ -79,7 +79,7 @@ def run_trace(path, policies, ratios, steps, layers, seed, policy_files, progres
             rows.append(dict(trace=Path(path).name, policy=p, capacity=cap, ratio=r,
                              topk=tr.k, mean_step_miss=res.mean_step_miss_rate(0, lay),
                              overall_miss=res.overall_miss_rate(0, lay), steps=tr.num_steps,
-                             new_token="insert", layers=layers or "all"))
+                             layers=layers or "all"))
             if progress is not None:
                 progress.put(f"{p} @ {r:g}xK on {short}")
     return path, rows, time.time() - t0, tr.prompt_len

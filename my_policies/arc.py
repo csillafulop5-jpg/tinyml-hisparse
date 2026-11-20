@@ -13,13 +13,14 @@ evicted id goes to the matching ghost list. A hit (or ghost hit) moves the unit 
 a brand-new unit enters T1. Ghost lists are trimmed so |T1| + |B1| <= c and
 |T1| + |T2| + |B1| + |B2| <= 2c.
 
-Adaptation to this simulator (a step serves ~2048 requests at once, not one):
+Adaptation to this simulator (a step serves ~2048 requests at once, not one). Built on
+PriorityCache so evictions are batched exactly like the other policies:
   * Evictions for step t happen before update(t), so each step's evictions use the p
     from the end of step t-1, and REPLACE is applied as one batch: the oldest
     max(0, |T1| - p) evictable T1 units first, then T2 in LRU order, then the rest of T1.
   * All ghost hits of a step adapt p together, with the list sizes at the start of the
     step (the same total as applying them one by one with fixed ratios).
-  * The selected units can't be evicted, so REPLACE skips them (the simulator only
+  * The selected units can't be evicted, so REPLACE skips them (PriorityCache only
     offers unprotected units).
   * The newly generated token (written into the cache by the simulator) enters T1.
 
@@ -30,13 +31,13 @@ in T2. That makes this basic ARC close to LRU; see the LRU-K "crp" variants for 
 
 import numpy as np
 
-from hisim import Policy, register
+from hisim import PriorityCache, register
 
 NONE, T1, T2, B1, B2 = 0, 1, 2, 3, 4
 
 
 @register("arc")
-class ARC(Policy):
+class ARC(PriorityCache):
     def reset(self, n_units, stream, new_units, scores):
         super().reset(n_units, stream, new_units, scores)
         self.c = int(self.capacity)

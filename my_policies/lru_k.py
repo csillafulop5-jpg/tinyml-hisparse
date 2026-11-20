@@ -25,10 +25,10 @@ Variants:
 
 import numpy as np
 
-from hisim import Policy, register
+from hisim import PriorityCache, register
 
 
-class _LRUK(Policy):
+class _LRUK(PriorityCache):
     K = 2
     CRP = 0  # steps; a re-selection at most this many steps after the last one is correlated
 

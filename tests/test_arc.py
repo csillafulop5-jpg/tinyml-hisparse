@@ -1,4 +1,4 @@
-"""ARC (my_policies/arc.py) and the simulator's evicted() hook."""
+"""ARC (my_policies/arc.py) and PriorityCache's evicted() hook."""
 
 import importlib.util
 from pathlib import Path

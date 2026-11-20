@@ -41,26 +41,25 @@ Results are saved to `results/bench_<suite>_<time>.csv`. With `--steps` below 10
 
 Copy [my_policies/_template.py](my_policies/_template.py) to `my_policies/<name>.py`, edit it, and run `python scripts/bench.py --add <name>`. Files in `my_policies/` load automatically, except ones starting with `_`.
 
-The policy interface (one instance per layer cache, reset before each):
+A policy is a **cache**: the simulator tells it which tokens step t needs, the cache decides what to keep and evict, and the simulator counts the misses (from what was cached *before* the step) and checks that every selected token is cached and the capacity is respected. There are two ways to write one, both in the template:
 
 ```python
 @register("my-policy")
-class MyPolicy(Policy):
-    needs_scores = False   # True -> update() gets attention scores (all current traces have them)
-
-    def reset(self, n_units, stream, new_units, scores):
-        super().reset(n_units, stream, new_units, scores)   # creates self.prio
+class MyPolicy(PriorityCache):           # A) easiest: score tokens, the base class evicts the lowest
     def update(self, t, sel, hit, new_unit, new_inserted, scores):
-        self.prio[sel] = t   # after step t; LOWEST prio is evicted first
+        self.prio[sel] = t                # after step t
+
+@register("my-cache")
+class MyCache(Cache):                    # B) full control: manage the contents yourself
+    def access(self, t, sel, hit, new_unit, scores):
+        ...                               # self.insert(units) / self.evict(units); all of sel must end up cached
 ```
 
-- `sel`: the token ids selected at step t.
-- `hit`: a bool mask over `sel`.
-- `new_unit`: the token generated at step t, which is written straight into the cache.
-- `scores[i]`: the attention probability of `sel[i]`, averaged over heads. Only selected tokens have scores, and probabilities shrink with context length, so normalize them (e.g. by rank).
-- Tokens selected at step t are never evicted at step t. You only choose among the others.
-- Optionally override `victim_priority(t, units)` to compute priorities at eviction time.
-- Optionally override `evicted(t, units)` to learn which units were evicted (ARC uses it for its ghost lists). `self.capacity` is the cache size.
+- `sel`: the token ids selected at step t. `hit`: a bool mask over `sel` (cached before the step).
+- `new_unit`: the token generated at step t. It's produced on the GPU, so the cache may keep it for free (`PriorityCache` does).
+- `scores[i]`: the attention probability of `sel[i]`, averaged over heads. Only selected tokens have scores, and probabilities shrink with context length, so normalize them (e.g. by rank). Set `needs_scores = True` to require them.
+- `self.capacity` is the cache size; `self.resident`, `self.size` and `self.contents()` describe what's cached.
+- `PriorityCache` extras: `victim_priority(t, units)` to compute priorities at eviction time, `evicted(t, units)` to see what's evicted (ARC's ghost lists).
 - **Online policies must not look at `stream` beyond step t.** Only `belady` (`offline = True`) does.
 
 Built-in policies: `lru`, `lru-hisparse` (within a step, hits rank above new misses), `fifo`, `random`, `lfu` (counts kept after eviction, recency tie-break) and `belady`. They're all in [hisim/policies.py](hisim/policies.py). Teammate policies in `my_policies/`: `lru-2`, `lru-2-crp`, `lru-3-crp` (LRU-K) and `arc` (ARC, Megiddo & Modha 2003).
