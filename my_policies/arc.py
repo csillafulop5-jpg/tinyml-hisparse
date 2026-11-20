@@ -59,11 +59,7 @@ class ARC(Cache):
         # 2. adapt the target size of T1 to this step's ghost hits
         self.b1 = self.b1[self.where[self.b1] == B1]
         self.b2 = self.b2[self.where[self.b2] == B2]
-        h1, h2 = int((w == B1).sum()), int((w == B2).sum())
-        if h1:
-            self.p = min(float(self.c), self.p + h1 * max(len(self.b2) / len(self.b1), 1.0))
-        if h2:
-            self.p = max(0.0, self.p - h2 * max(len(self.b1) / len(self.b2), 1.0))
+        self._adapt_p(int((w == B1).sum()), int((w == B2).sum()))
 
         # 3. make room (REPLACE), never evicting what this step needs
         missing = sel[~cached]
@@ -106,6 +102,14 @@ class ARC(Cache):
             self._trim(B2, d2)
             self._trim(B1, over - d2)
 
+    def _adapt_p(self, h1, h2):
+        """Textbook: each B1 ghost hit moves p up by max(|B2|/|B1|, 1), each B2 ghost hit down
+        by max(|B1|/|B2|, 1) (all of the step's ghost hits applied together)."""
+        if h1:
+            self.p = min(float(self.c), self.p + h1 * max(len(self.b2) / len(self.b1), 1.0))
+        if h2:
+            self.p = max(0.0, self.p - h2 * max(len(self.b1) / len(self.b2), 1.0))
+
     def _evict_lru(self, cand, k, ghost):
         if k <= 0:
             return
@@ -128,3 +132,41 @@ class ARC(Cache):
             self.b1 = lst[k:]
         else:
             self.b2 = lst[k:]
+
+
+class _ARCDamped(ARC):
+    """ARC with a damped target: p moves by ONE fixed step per decode step, in the direction
+    of the step's ghost-hit evidence, instead of by every ghost hit times a ratio.
+
+    The evidence is compared per ghost (hit rate of each ghost list), so a bigger ghost
+    list doesn't win just by being bigger:
+        h1 / |B1| > h2 / |B2|  ->  p += STEP * c   (tokens evicted from T1 come back more: grow T1)
+        h1 / |B1| < h2 / |B2|  ->  p -= STEP * c   (grow T2)
+    In the textbook update a step's ~100 ghost hits move p by hundreds of slots at once, and
+    p spends most of the time at 0 (T1 gets no room).
+    """
+
+    STEP = 0.01  # fraction of the cache size per decode step
+
+    def _adapt_p(self, h1, h2):
+        r1 = h1 / len(self.b1) if len(self.b1) else 0.0
+        r2 = h2 / len(self.b2) if len(self.b2) else 0.0
+        if r1 > r2:
+            self.p = min(float(self.c), self.p + self.STEP * self.c)
+        elif r2 > r1:
+            self.p = max(0.0, self.p - self.STEP * self.c)
+
+
+@register("arc-damped")
+class ARCDamped(_ARCDamped):
+    STEP = 0.01
+
+
+@register("arc-damped-0.5")
+class ARCDamped05(_ARCDamped):
+    STEP = 0.005
+
+
+@register("arc-damped-2")
+class ARCDamped2(_ARCDamped):
+    STEP = 0.02

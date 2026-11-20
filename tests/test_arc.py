@@ -4,6 +4,7 @@ import importlib.util
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from hisim import make_policy, simulate, simulate_cache
 from hisim.synthetic import make_synthetic_trace
@@ -13,8 +14,8 @@ arc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(arc)
 
 
-class CheckedARC(arc.ARC):
-    """ARC that checks its own lists after every step."""
+class _Checks:
+    """Mixin: an ARC that checks its own lists after every step."""
 
     def access(self, t, sel, hit, new_unit, scores):
         super().access(t, sel, hit, new_unit, scores)
@@ -29,11 +30,20 @@ class CheckedARC(arc.ARC):
         assert 0 <= self.p <= self.capacity
 
 
-def test_arc_bookkeeping_and_bounds():
+class CheckedARC(_Checks, arc.ARC):
+    pass
+
+
+CHECKED_VARIANTS = [type(f"Checked{c.__name__}", (_Checks, c), {})
+                    for c in (arc.ARC, arc.ARCDamped, arc.ARCDamped05, arc.ARCDamped2)]
+
+
+@pytest.mark.parametrize("cls", CHECKED_VARIANTS, ids=lambda c: c.__name__)
+def test_arc_bookkeeping_and_bounds(cls):
     tr = make_synthetic_trace(steps=150, layers=2, k=64, prompt_len=2000, seed=3)
     for ratio in (1, 2, 4):
         cap = 64 * ratio
-        a = simulate(tr, CheckedARC(), cap).overall_miss_rate()
+        a = simulate(tr, cls(), cap).overall_miss_rate()
         b = simulate(tr, "belady", cap).overall_miss_rate()
         assert a >= b - 1e-12
 
