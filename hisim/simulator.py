@@ -78,6 +78,7 @@ def simulate_cache(policy: Policy, stream: list[np.ndarray], new_units: np.ndarr
                    n_units: int, capacity: int, scores: list[np.ndarray] | None = None):
     """Replay one cache's selection stream. Returns (misses[T], counts[T])."""
     T = len(stream)
+    policy.capacity = capacity
     policy.reset(n_units, stream, new_units, scores)
 
     slots = np.full(capacity, -1, dtype=np.int64)  # unit held by each slot
@@ -129,6 +130,7 @@ def simulate_cache(policy: Policy, stream: list[np.ndarray], new_units: np.ndarr
                     victims = cand_idx[np.argpartition(pr, n_evict - 1)[:n_evict]]
                 else:
                     victims = cand_idx
+                policy.evicted(t, slots[victims])
                 resident[slots[victims]] = False
                 slots[victims] = -1
                 free_idx = np.flatnonzero(slots < 0)

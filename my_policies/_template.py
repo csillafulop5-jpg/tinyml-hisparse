@@ -9,6 +9,8 @@ How the simulator calls a policy (one instance per (layer, group) cache, reset b
   reset(n_units, stream, new_units, scores)  once, before replaying the cache's stream
   victim_priority(t, units)                  priorities of eviction candidates, LOWER = evicted first
   update(t, sel, hit, new_unit, new_inserted, scores)   after step t is served
+  evicted(t, units)                          optional: units evicted during step t (e.g. ARC's ghost lists)
+  self.capacity                              the cache size in units (set before reset)
 Selected units at step t are always protected; you only choose among the other residents.
 Online policies must only use information up to step t: do not read stream[t+1:] (only belady may).
 Keep update() vectorized (numpy on the whole `sel` array); it runs 36,000 times per trace.

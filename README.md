@@ -60,9 +60,10 @@ class MyPolicy(Policy):
 - `scores[i]`: the attention probability of `sel[i]`, averaged over heads. Only selected tokens have scores, and probabilities shrink with context length, so normalize them (e.g. by rank).
 - Tokens selected at step t are never evicted at step t. You only choose among the others.
 - Optionally override `victim_priority(t, units)` to compute priorities at eviction time.
+- Optionally override `evicted(t, units)` to learn which units were evicted (ARC uses it for its ghost lists). `self.capacity` is the cache size.
 - **Online policies must not look at `stream` beyond step t.** Only `belady` (`offline = True`) does.
 
-Built-in policies: `lru`, `lru-hisparse` (within a step, hits rank above new misses), `fifo`, `random`, `lfu` (counts kept after eviction, recency tie-break) and `belady`. They're all in [hisim/policies.py](hisim/policies.py).
+Built-in policies: `lru`, `lru-hisparse` (within a step, hits rank above new misses), `fifo`, `random`, `lfu` (counts kept after eviction, recency tie-break) and `belady`. They're all in [hisim/policies.py](hisim/policies.py). Teammate policies in `my_policies/`: `lru-2`, `lru-2-crp`, `lru-3-crp` (LRU-K) and `arc` (ARC, Megiddo & Modha 2003).
 
 Ideas to try: frequency/recency mixes (LRFU, ARC, 2Q), decayed attention-score sums, and learned reuse prediction from recency, frequency, score and position.
 

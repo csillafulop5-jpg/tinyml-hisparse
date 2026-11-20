@@ -40,6 +40,8 @@ class Policy:
     needs_scores = False  # True if update() uses `scores`; the simulator then requires a trace
                           # collected with --record-scores
 
+    capacity: int | None = None  # cache size in units; set by the simulator before reset()
+
     def __init__(self, seed: int = 0):
         self.seed = seed
 
@@ -58,6 +60,10 @@ class Policy:
     def victim_priority(self, t: int, units: np.ndarray) -> np.ndarray:
         """Priorities of eviction candidates (lower = evicted first)."""
         return self.prio[units]
+
+    def evicted(self, t: int, units: np.ndarray) -> None:
+        """Called during step t with the units just evicted (before ``update(t, ...)``).
+        Optional: only policies that track evicted units (ARC's ghost lists, ...) need it."""
 
     def update(self, t: int, sel: np.ndarray, hit: np.ndarray, new_unit: int,
                new_inserted: bool, scores: np.ndarray | None) -> None:
