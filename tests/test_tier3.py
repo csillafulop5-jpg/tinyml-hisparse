@@ -13,16 +13,14 @@ spec = importlib.util.spec_from_file_location("tier3", Path(__file__).parents[1]
 tier3 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tier3)
 
-ALL = [tier3.Tier3Any, tier3.Tier3Streaks, tier3.ARC3Any, tier3.ARC3Streaks,
-       tier3.Tier3AnyAging, tier3.Tier3StreaksAging, tier3.ARC3RateAny, tier3.ARC3RateStreaks,
+ALL = [tier3.Tier3Streaks, tier3.Tier3StreaksAging, tier3.ARC3Streaks, tier3.ARC3RateStreaks,
        tier3.Tier3Bonus]
 
 
 def test_tiers_follow_the_selection_history():
     # token 0: one isolated step; 1: one streak of 3; 2: streak, gap, single step; 3: two streaks
     stream = [[1, 2, 3], [1, 2, 3], [0, 1], [], [2, 3], [3]]
-    for cls, want in [(tier3.Tier3Any, [tier3.T1, tier3.S, tier3.T3, tier3.T3]),
-                      (tier3.Tier3Streaks, [tier3.T1, tier3.S, tier3.S, tier3.T3])]:
+    for cls, want in [(tier3.Tier3Streaks, [tier3.T1, tier3.S, tier3.S, tier3.T3])]:
         p = cls()
         p.capacity = 10
         p.setup(10, 10, [np.array(s) for s in stream], np.full(len(stream), -1), None)
@@ -74,7 +72,7 @@ def test_aging_demotes_stale_tokens():
 
 
 def test_rate_weights_normalize_by_ghost_list_size():
-    w = tier3.ARC3RateAny()._weights(np.array([10.0, 5.0, 100.0]), np.array([100.0, 10.0, 4000.0]))
+    w = tier3.ARC3RateStreaks()._weights(np.array([10.0, 5.0, 100.0]), np.array([100.0, 10.0, 4000.0]))
     assert np.allclose(w, [0.1, 0.5, 0.025])
 
 

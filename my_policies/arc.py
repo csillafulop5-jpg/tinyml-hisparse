@@ -168,16 +168,6 @@ class ARCDamped(_ARCDamped):
     STEP = 0.01
 
 
-@register("arc-damped-0.5")
-class ARCDamped05(_ARCDamped):
-    STEP = 0.005
-
-
-@register("arc-damped-2")
-class ARCDamped2(_ARCDamped):
-    STEP = 0.02
-
-
 @register("arc-crp")
 class ARCCRP(ARC):
     """ARC with a correlated reference period (CRP), like the LRU-K "-crp" variants.

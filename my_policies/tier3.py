@@ -1,30 +1,24 @@
 """Three-list policies: tokens are grouped by how they have been selected so far.
 
-  T1  "single": only ever selected for single, isolated steps
-  S   "streak": has had a streak (selected in >= 2 consecutive steps), but hasn't come back yet
-  T3  "recurring": came back after dropping out of the selection
+  T1  single:     never had a streak (only ever selected for single, isolated steps)
+  S   streak:     exactly one streak (selected in >= 2 consecutive steps)
+  T3  recurring:  at least two such streaks (it streaked, dropped out, and streaked again)
 
 On 100k traces, when a token drops out of the selection the chance it's selected again
-within 20 steps is ~21% (T1), ~47% (S), ~66% (T3), so the groups carry information that
-recency alone doesn't.
+within 20 steps is ~21% (single step), ~47% (first streak) and ~66% (has come back before),
+so the groups carry information that recency alone doesn't.
 
-Two definitions of T3 (the "-any" / "-streaks" suffix):
-  any      T3 = selected again after any gap (any number of streaks >= 2, of any length);
-           S = has had a streak of >= 2 steps; T1 = otherwise
-  streaks  T3 = has had >= 2 streaks of >= 2 steps; S = exactly one such streak; T1 = otherwise
-
-Two ways to share the cache between the lists:
-  tier3-*  strict order: every evictable T1 token goes before any S token, every S before any
-           T3; least recently used first inside a list.
-  arc3-*   adaptive, no tuning constant: each list remembers the ids of its last c evicted
-           tokens (ghosts, c = cache size). When a missed token is a ghost, it was evicted but
-           needed, and counts for the list it was evicted from. Each list's target size is the
-           cache size times its share of this step's ghost hits; evictions take tokens from
-           the lists that are most over their target (least recently used first).
-  tier3-*-aging  strict order, but a token keeps its tier only while it is more recent than
-           the oldest evictable token of the tier below (no stale tokens protected forever).
-  arc3r-*  like arc3, but lists share the cache by ghost hits PER GHOST (how likely an evicted
-           token of that list is to be needed again) instead of raw ghost-hit counts.
+Ways to use the groups:
+  tier3-streaks        strict order: every evictable T1 token goes before any S token, every S
+                       before any T3; least recently used first inside a group.
+  tier3-streaks-aging  strict order, but a token keeps its group only while it is more recent
+                       than the oldest evictable token of the group below.
+  arc3-streaks         the groups are lists that share the cache adaptively: each list keeps
+                       the ids of its last c evicted tokens (ghosts, c = cache size); each list's
+                       target size is the cache size times its share of this step's ghost hits.
+                       Lists most over their target lose tokens first (LRU inside a list).
+  arc3r-streaks        like arc3-streaks, but shares the cache by ghost hits PER GHOST.
+  tier3-bonus          recency plus a self-tuning bonus for S and T3 tokens (formula below).
 The token generated at step t is written into the cache (T1) like the other policies do.
 """
 
@@ -38,27 +32,21 @@ T1, S, T3 = 0, 1, 2
 class _History:
     """Per-token selection history: current streak and how many streaks so far."""
 
-    STRICT = False  # False: "-any" definition of T3; True: "-streaks"
-
     def _reset_history(self, n_units):
         self.last_sel = np.full(n_units, -2, dtype=np.int64)  # last step selected
         self.run = np.zeros(n_units, dtype=np.int32)          # length of the current/last streak
-        self.n_runs = np.zeros(n_units, dtype=np.int32)       # streaks of any length
         self.n_long = np.zeros(n_units, dtype=np.int32)       # streaks that reached >= 2 steps
 
     def _observe(self, t, sel):
         cont = self.last_sel[sel] == t - 1
         run = np.where(cont, self.run[sel] + 1, 1)
         self.run[sel] = run
-        self.n_runs[sel] += ~cont
         self.n_long[sel] += run == 2
         self.last_sel[sel] = t
 
     def tier(self, units):
-        if self.STRICT:
-            n = self.n_long[units]
-            return np.where(n >= 2, T3, np.where(n == 1, S, T1))
-        return np.where(self.n_runs[units] >= 2, T3, np.where(self.n_long[units] >= 1, S, T1))
+        n = self.n_long[units]
+        return np.where(n >= 2, T3, np.where(n == 1, S, T1))
 
 
 # ---------------------------------------------------------------- strict tiers
@@ -78,7 +66,13 @@ class _Tier3(_History, PriorityCache):
             self.last_use[new_unit] = t
 
 
-class _Tier3Aging(_Tier3):
+@register("tier3-streaks")
+class Tier3Streaks(_Tier3):
+    pass
+
+
+@register("tier3-streaks-aging")
+class Tier3StreaksAging(_Tier3):
     """Strict tiers, but a token only keeps its tier while it is more recent than the oldest
     evictable token of the tier below; otherwise it counts as that lower tier (first T3 vs S,
     then S vs T1). Tiers reorder tokens only within the time span the lower tier covers, so
@@ -92,16 +86,6 @@ class _Tier3Aging(_Tier3):
             if m.any():
                 eff[(eff > lower) & (last < last[m].min())] = lower
         return eff * self.BIG + last
-
-
-@register("tier3-any")
-class Tier3Any(_Tier3):
-    STRICT = False
-
-
-@register("tier3-streaks")
-class Tier3Streaks(_Tier3):
-    STRICT = True
 
 
 # ---------------------------------------------------------------- adaptive (ARC-style)
@@ -196,27 +180,13 @@ class _ARC3(_History, Cache):
         self.ghosts[lst] = gh
 
 
-@register("arc3-any")
-class ARC3Any(_ARC3):
-    STRICT = False
-
-
 @register("arc3-streaks")
 class ARC3Streaks(_ARC3):
-    STRICT = True
+    pass
 
 
-@register("tier3-any-aging")
-class Tier3AnyAging(_Tier3Aging):
-    STRICT = False
-
-
-@register("tier3-streaks-aging")
-class Tier3StreaksAging(_Tier3Aging):
-    STRICT = True
-
-
-class _ARC3Rate(_ARC3):
+@register("arc3r-streaks")
+class ARC3RateStreaks(_ARC3):
     """arc3 that shares the cache by ghost hits PER GHOST (hit rate of each list's ghosts)
     instead of raw counts: a list gets more room when its evicted tokens are more likely to be
     needed again, not just because it is big (a big list has many ghosts, hence many hits)."""
@@ -225,26 +195,24 @@ class _ARC3Rate(_ARC3):
         return np.divide(counts, n_ghosts, out=np.zeros(3), where=n_ghosts > 0)
 
 
-@register("arc3r-any")
-class ARC3RateAny(_ARC3Rate):
-    STRICT = False
+# ---------------------------------------------------------------- recency + adaptive bonus
+@register("tier3-bonus")
+class Tier3Bonus(_Tier3):
+    """Recency plus a self-tuning tier bonus. Evict the lowest
 
+        priority(u) = last_use(u) + bonus * tier(u)        tier: T1 = 0, S = 1, T3 = 2
 
-@register("arc3r-streaks")
-class ARC3RateStreaks(_ARC3Rate):
-    STRICT = True
+    i.e. an S token ranks as if it had been used `bonus` steps more recently than it was, a
+    T3 token 2 * bonus steps. bonus = 0 is plain LRU; a huge bonus is the strict tiers.
 
-
-class _Tier3Bonus(_Tier3):
-    """Recency plus an adaptive tier bonus: a token ranks as if it had been used
-    `bonus * tier` steps more recently than it was (T1 +0, S +bonus, T3 +2*bonus).
-    bonus = 0 is plain LRU, a huge bonus is the strict tiers (tier3-*).
-
-    The bonus tunes itself from ghosts (each evicted token is remembered with its tier; the
-    last c evictions are kept). Each step, the ghost-hit rate PER GHOST of the higher tiers
-    (S + T3) is compared with T1's: if evicted higher-tier tokens are needed again more often,
-    bonus grows by the number of those ghost hits, otherwise it shrinks by T1's ghost hits
-    (like ARC's p, in steps instead of slots)."""
+    bonus starts at 0 and is updated after every step from ghosts (each evicted token is
+    remembered with its tier at eviction; the last c evictions are kept):
+        h_lo, h_hi = this step's ghost hits from T1 / from S + T3
+        n_lo, n_hi = number of T1 / S + T3 ghosts
+        r_lo, r_hi = h_lo / n_lo, h_hi / n_hi             (ghost hit rate per ghost)
+        if r_hi > r_lo:  bonus = bonus + h_hi             (higher tiers were evicted too early)
+        if r_lo > r_hi:  bonus = max(0, bonus - h_lo)     (T1 tokens were evicted too early)
+    Like ARC's p, but in steps instead of cache slots."""
 
     def reset(self, n_units, stream, new_units, scores):
         super().reset(n_units, stream, new_units, scores)
@@ -282,8 +250,3 @@ class _Tier3Bonus(_Tier3):
             self.bonus = max(0.0, self.bonus - h_lo)
         self.ghost[missing] = -1
         super().update(t, sel, hit, new_unit, new_inserted, scores)
-
-
-@register("tier3-bonus")
-class Tier3Bonus(_Tier3Bonus):
-    STRICT = True

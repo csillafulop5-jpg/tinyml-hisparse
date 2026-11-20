@@ -35,7 +35,7 @@ class CheckedARC(_Checks, arc.ARC):
 
 
 CHECKED_VARIANTS = [type(f"Checked{c.__name__}", (_Checks, c), {})
-                    for c in (arc.ARC, arc.ARCDamped, arc.ARCDamped05, arc.ARCDamped2, arc.ARCCRP, arc.ARCCRPDamped)]
+                    for c in (arc.ARC, arc.ARCDamped, arc.ARCCRP, arc.ARCCRPDamped)]
 
 
 @pytest.mark.parametrize("cls", CHECKED_VARIANTS, ids=lambda c: c.__name__)
