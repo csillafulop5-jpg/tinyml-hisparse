@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from hisim import POLICIES, Trace, simulate
+from hisim import POLICIES, Cache, Trace, make_policy, simulate, simulate_cache
 from hisim.synthetic import make_synthetic_trace
 
 
@@ -12,8 +12,12 @@ def trace_from_stream(stream, k, prompt_len=100):
     return Trace(sel, prompt_len=prompt_len)
 
 
-def total_misses(tr, policy, cap, new_token="exclude"):
-    return int(simulate(tr, policy, cap, new_token=new_token).misses.sum())
+def total_misses(tr, policy, cap):
+    """Textbook replay of one cache WITHOUT generated tokens (new_units = -1)."""
+    stream = [np.unique(s[s >= 0]) for s in tr.selected[:, 0, 0]]
+    no_new = np.full(len(stream), -1)
+    m, _ = simulate_cache(make_policy(policy), stream, no_new, tr.num_units, cap)
+    return int(m.sum())
 
 
 def test_lru_vs_belady_cyclic():
@@ -34,11 +38,11 @@ def test_huge_cache_only_compulsory_misses():
     tr = make_synthetic_trace(steps=60, layers=2, k=64, prompt_len=2048, seed=1)
     def prompt_units(l):
         s = tr.selected[:, l, 0]
-        return np.unique(s[(s >= 0) & (s < tr.prompt_len)])  # "exclude" drops generated tokens
+        return np.unique(s[(s >= 0) & (s < tr.prompt_len)])  # generated tokens are written, never fetched
 
     distinct = sum(len(prompt_units(l)) for l in range(2))
     for p in POLICIES:
-        assert total_misses(tr, p, 10_000) == distinct, p
+        assert int(simulate(tr, p, 10_000).misses.sum()) == distinct, p
 
 
 @pytest.mark.parametrize("ratio", [1, 2, 4])
@@ -59,15 +63,52 @@ def test_miss_rate_monotone_in_capacity_for_lru():
 def test_new_token_insert_is_not_a_miss():
     # prompt_len=10: step t writes token 10+t; selecting it at the same step is a hit
     tr = trace_from_stream([[10], [11], [10, 11]], k=2, prompt_len=10)
-    assert total_misses(tr, "lru", 4, new_token="insert") == 0
+    assert int(simulate(tr, "lru", 4).misses.sum()) == 0
     # with capacity 2 the newest tokens are always kept resident too
-    assert total_misses(tr, "lru", 2, new_token="insert") == 0
+    assert int(simulate(tr, "lru", 2).misses.sum()) == 0
 
 
 def test_capacity_smaller_than_k_raises():
     tr = trace_from_stream([[0, 1, 2]], k=3)
     with pytest.raises(ValueError):
-        simulate(tr, "lru", 2, new_token="exclude")
+        simulate(tr, "lru", 2)
+
+
+class Cheater(Cache):
+    """Claims to serve the step without caching anything."""
+    def access(self, t, sel, hit, new_unit, scores):
+        pass
+
+
+class Hoarder(Cache):
+    """Keeps every unit it ever sees, ignoring the capacity (its own bookkeeping, no helpers)."""
+    def reset(self, n_units, stream, new_units, scores):
+        self.seen = np.zeros(n_units, dtype=bool)
+
+    def access(self, t, sel, hit, new_unit, scores):
+        self.seen[sel] = True
+
+    def contents(self):
+        return np.flatnonzero(self.seen)
+
+
+class Prefetcher(Cache):
+    """Also loads the token after each selected one, without it being requested."""
+    def access(self, t, sel, hit, new_unit, scores):
+        self.evict(self.contents())
+        self.insert(sel)
+        extra = np.setdiff1d(sel + 1, sel)[: self.capacity - self.size]
+        self.insert(extra)
+
+
+def test_simulator_rejects_caches_that_break_the_rules():
+    tr = trace_from_stream([[0, 1], [2, 3], [4, 5]], k=2)
+    with pytest.raises(RuntimeError, match="not in the cache"):
+        simulate(tr, Cheater(), 4)
+    with pytest.raises(RuntimeError, match="capacity"):
+        simulate(tr, Hoarder(), 2)
+    with pytest.raises(RuntimeError, match="wasn't requested"):
+        simulate(tr, Prefetcher(), 4)
 
 
 def test_save_load_roundtrip(tmp_path):

@@ -79,7 +79,7 @@ def run_trace(path, policies, ratios, steps, layers, seed, policy_files, progres
             rows.append(dict(trace=Path(path).name, policy=p, capacity=cap, ratio=r,
                              topk=tr.k, mean_step_miss=res.mean_step_miss_rate(0, lay),
                              overall_miss=res.overall_miss_rate(0, lay), steps=tr.num_steps,
-                             new_token="insert", layers=layers or "all"))
+                             layers=layers or "all"))
             if progress is not None:
                 progress.put(f"{p} @ {r:g}xK on {short}")
     return path, rows, time.time() - t0, tr.prompt_len
@@ -175,6 +175,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1), help="traces in parallel")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--no-csv", action="store_true", help="don't save results/bench_*.csv")
+    ap.add_argument("--out", help="save the CSV here instead of results/bench_<suite>_<time>.csv")
     ap.add_argument("--list", action="store_true", help="list traces and policies, then exit")
     args = ap.parse_args()
     os.chdir(ROOT)
@@ -249,13 +250,14 @@ def main():
               "with all 1000 steps.\nCompare policies against each other (gap closed).")
 
     if not args.no_csv:
-        out = ROOT / "results" / f"bench_{args.suite}{f'_k{args.topk}' if args.topk else ''}_{datetime.now():%Y%m%d_%H%M%S}.csv"
+        out = Path(args.out).resolve() if args.out else \
+            ROOT / "results" / f"bench_{args.suite}{f'_k{args.topk}' if args.topk else ''}_{datetime.now():%Y%m%d_%H%M%S}.csv"
         out.parent.mkdir(exist_ok=True)
         with open(out, "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(all_rows[0]))
             w.writeheader()
             w.writerows(all_rows)
-        print(f"\nsaved {out.relative_to(ROOT)}   (total {time.time() - t0:.0f}s)")
+        print(f"\nsaved {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}   (total {time.time() - t0:.0f}s)")
 
 
 if __name__ == "__main__":
