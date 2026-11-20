@@ -29,6 +29,7 @@ import multiprocessing as mp
 import os
 import queue
 import re
+import shutil
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -86,12 +87,16 @@ def run_trace(path, policies, ratios, steps, layers, seed, policy_files, progres
 
 
 class Status:
-    """One self-updating progress line on a terminal; plain lines when output is redirected."""
+    """Progress, refreshed at most every EVERY seconds: one line updated in place on a
+    terminal (cut to the terminal width so it never wraps), plain lines when redirected."""
+
+    EVERY = 5.0
 
     def __init__(self, total, t0):
         self.total, self.done, self.t0, self.last = total, 0, t0, "starting..."
         self.tty = sys.stdout.isatty()
-        self.draw()
+        self.shown, self.shown_done = 0.0, -1
+        self.draw(force=True)
 
     @staticmethod
     def _clock(sec):
@@ -102,30 +107,35 @@ class Status:
         el = time.time() - self.t0
         eta = self._clock(el / self.done * (self.total - self.done)) if self.done else "?"
         n = int(20 * self.done / self.total)
-        return (f"[{'#' * n}{'.' * (20 - n)}] {self.done}/{self.total} runs  elapsed {self._clock(el)}  "
+        text = (f"[{'#' * n}{'.' * (20 - n)}] {self.done}/{self.total} runs  elapsed {self._clock(el)}  "
                 f"left ~{eta}  | last: {self.last}")
+        if self.tty:
+            text = text[: shutil.get_terminal_size().columns - 1]
+        return text
 
-    def draw(self):
+    def draw(self, force=False):
+        if not force and time.time() - self.shown < self.EVERY:
+            return
+        self.shown, self.shown_done = time.time(), self.done
         if self.tty:
             print("\r\033[K" + self.line(), end="", flush=True)
-
-    def tick(self, msg):
-        self.done, self.last = self.done + 1, msg
-        if self.tty:
-            self.draw()
         else:
             print(self.line(), flush=True)
 
-    def log(self, msg):  # a permanent line above the progress line
-        if self.tty:
-            print("\r\033[K" + msg, flush=True)
-        else:
-            print(msg, flush=True)
+    def tick(self, msg):
+        self.done, self.last = self.done + 1, msg
         self.draw()
+
+    def log(self, msg):  # a permanent line above the progress line
+        print(("\r\033[K" if self.tty else "") + msg, flush=True)
+        if self.tty:
+            self.draw(force=True)
 
     def finish(self):
         if self.tty:
             print("\r\033[K" + self.line(), flush=True)
+        elif self.shown_done != self.done:  # don't repeat a line that was just printed
+            print(self.line(), flush=True)
 
 
 def parse_layers(s, L):

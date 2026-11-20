@@ -78,6 +78,7 @@ From `python scripts/bench.py --suite all --all-policies` (full CSV in `results/
 - The ordering matches the paper on every trace: Bélády < LRU < Random < FIFO.
 - Qwen's selections are less reusable than GLM-5.1's, so absolute rates are higher.
 - Across the 7 traces, `lru-hisparse` is only slightly better than plain `lru`, and `lfu` is worse than LRU (gap closed −12%).
+- Best online policies so far (three 100k traces, 2×K): `arc` 18.62% (gap closed +7.9%) and `lru-2` 18.71% (+6.5%). All policies' numbers: [results/baseline/README.md](results/baseline/README.md).
 - The miss rate rises with context length: LRU 2×K goes from 10.9% at 16k to 22.6% at 128k.
 
 ## Traces
