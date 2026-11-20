@@ -49,8 +49,9 @@ class ARC(Cache):
         w = self.where[sel]
         cached = (w == T1) | (w == T2)
 
-        # 1. hits: T1 -> T2
-        to_t2 = sel[w == T1]
+        # 1. hits: T1 -> T2 (which T1 hits count as a second reference: see _promote)
+        in_t1 = sel[w == T1]
+        to_t2 = in_t1[self._promote(t, in_t1)]
         self.where[to_t2] = T2
         self.n1 -= len(to_t2)
         self.n2 += len(to_t2)
@@ -101,6 +102,11 @@ class ARC(Cache):
             d2 = min(over, len(self.b2))
             self._trim(B2, d2)
             self._trim(B1, over - d2)
+
+    def _promote(self, t, in_t1):
+        """Which of this step's T1 hits move to T2. Textbook: every hit is a second reference.
+        ``self.last`` still holds each token's previous use (it's updated after this)."""
+        return np.ones(len(in_t1), dtype=bool)
 
     def _adapt_p(self, h1, h2):
         """Textbook: each B1 ghost hit moves p up by max(|B2|/|B1|, 1), each B2 ghost hit down
@@ -170,3 +176,25 @@ class ARCDamped05(_ARCDamped):
 @register("arc-damped-2")
 class ARCDamped2(_ARCDamped):
     STEP = 0.02
+
+
+@register("arc-crp")
+class ARCCRP(ARC):
+    """ARC with a correlated reference period (CRP), like the LRU-K "-crp" variants.
+
+    Selected again at the very next step = the same reference continuing (stays in T1,
+    recency refreshed). Selected again after dropping out of the selection for at least one
+    step = a real second reference (moves to T2). In plain ARC ~82% of hits are back-to-back
+    re-selections, so almost every token reaches T2 after two steps and T2 ends up holding
+    ~90% of the cache; with CRP, T2 means "tokens that come back" and T1 "tokens that are only
+    streaky". Ghost hits (evicted, then requested again) are comebacks, so they still go to T2.
+    """
+
+    def _promote(self, t, in_t1):
+        return self.last[in_t1] < t - 1
+
+
+@register("arc-crp-damped")
+class ARCCRPDamped(ARCCRP, ARCDamped):
+    """CRP promotion (arc-crp) + damped target (arc-damped, 1% of the cache per step), so T1,
+    which now holds the streaky-only tokens, can actually grow when B1 ghost hits ask for it."""

@@ -35,7 +35,7 @@ class CheckedARC(_Checks, arc.ARC):
 
 
 CHECKED_VARIANTS = [type(f"Checked{c.__name__}", (_Checks, c), {})
-                    for c in (arc.ARC, arc.ARCDamped, arc.ARCDamped05, arc.ARCDamped2)]
+                    for c in (arc.ARC, arc.ARCDamped, arc.ARCDamped05, arc.ARCDamped2, arc.ARCCRP, arc.ARCCRPDamped)]
 
 
 @pytest.mark.parametrize("cls", CHECKED_VARIANTS, ids=lambda c: c.__name__)
@@ -71,3 +71,18 @@ def test_arc_scan_resistance():
         return m.sum() / c.sum()
     a, lru, bel = rate(CheckedARC()), rate(make_policy("lru")), rate(make_policy("belady"))
     assert bel <= a < lru, (a, lru, bel)
+
+
+def test_arc_crp_promotes_only_comebacks():
+    # token 0 is selected in back-to-back steps (stays in T1); token 1 drops out for a step
+    # and comes back while still cached (moves to T2)
+    stream = [np.array([0, 1]), np.array([0, 2]), np.array([0, 1])]
+    no_new = np.full(len(stream), -1)
+    crp, plain = CheckedARCCRP(), CheckedARC()
+    simulate_cache(crp, stream, no_new, 10, 4)
+    simulate_cache(plain, stream, no_new, 10, 4)
+    assert crp.where[0] == arc.T1 and crp.where[1] == arc.T2
+    assert plain.where[0] == arc.T2 and plain.where[1] == arc.T2
+
+
+CheckedARCCRP = CHECKED_VARIANTS[-2]
