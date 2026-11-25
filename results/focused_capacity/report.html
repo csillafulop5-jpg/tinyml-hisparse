@@ -1,0 +1,785 @@
+<!doctype html><meta charset="utf-8"><title>Cache policy evaluation</title>
+<style>body{font:15px system-ui;margin:32px;color:#172033}table{border-collapse:collapse;margin:16px 0}td,th{padding:7px;border:1px solid #ccd3dc;text-align:right}th{background:#eef2f6}code{white-space:pre-wrap}svg{border:1px solid #ccd3dc}summary{cursor:pointer}</style>
+<h1>Cache policy evaluation</h1>
+<p>Full continuous replay including cold start. Rates and gap closed are fractions; improvement is in percentage points. Positive improvement favors the policy. Each trace has equal weight. Gap closed uses cohort mean rates and is blank when the LRU–Bélády gap is zero. Wins count traces, not layers. These are descriptive results, not held-out claims or confidence intervals.</p>
+<p><a href="summary.csv">Summary CSV</a> · <a href="paired.csv">Per-trace/windows</a> · <a href="layers.csv">Layer comparisons</a> · <a href="access.csv">Access diagnostics</a> · <a href="manifest.json">Provenance</a></p>
+<h2>Comparison group</h2><code>{&quot;context&quot;: 100000, &quot;groups&quot;: 1, &quot;layers&quot;: 36, &quot;method&quot;: &quot;oracle&quot;, &quot;model&quot;: &quot;Qwen/Qwen3-4B-Thinking-2507&quot;, &quot;sparse&quot;: false, &quot;steps&quot;: 1000, &quot;topk&quot;: 2048, &quot;unit_size&quot;: 1, &quot;yarn&quot;: 0}</code>
+<table><tr><th>scope</th><th>ratio</th><th>policy</th><th>traces</th><th>miss_rate</th><th>improvement_pp</th><th>gap_closed</th><th>wins</th><th>ties</th><th>min_miss</th><th>max_miss</th></tr><tr><td>ALL</td><td>1.0000</td><td>attention-recency</td><td>3</td><td>0.3300</td><td>0.0000</td><td></td><td>0</td><td>3</td><td>0.3211</td><td>0.3453</td></tr><tr><td>ALL</td><td>1.0000</td><td>belady</td><td>3</td><td>0.3300</td><td>0.0000</td><td></td><td>0</td><td>3</td><td>0.3211</td><td>0.3453</td></tr><tr><td>ALL</td><td>1.0000</td><td>lru-2</td><td>3</td><td>0.3300</td><td>0.0000</td><td></td><td>0</td><td>3</td><td>0.3211</td><td>0.3453</td></tr><tr><td>ALL</td><td>1.0000</td><td>lru-hisparse</td><td>3</td><td>0.3300</td><td>0.0000</td><td></td><td>0</td><td>3</td><td>0.3211</td><td>0.3453</td></tr><tr><td>ALL</td><td>1.5000</td><td>attention-recency</td><td>3</td><td>0.2235</td><td>1.4493</td><td>0.2094</td><td>3</td><td>0</td><td>0.2105</td><td>0.2421</td></tr><tr><td>ALL</td><td>1.5000</td><td>belady</td><td>3</td><td>0.1688</td><td>6.9213</td><td>1.0000</td><td>3</td><td>0</td><td>0.1562</td><td>0.1854</td></tr><tr><td>ALL</td><td>1.5000</td><td>lru-2</td><td>3</td><td>0.2299</td><td>0.8083</td><td>0.1168</td><td>3</td><td>0</td><td>0.2164</td><td>0.2496</td></tr><tr><td>ALL</td><td>1.5000</td><td>lru-hisparse</td><td>3</td><td>0.2380</td><td>0.0000</td><td>0.0000</td><td>0</td><td>3</td><td>0.2243</td><td>0.2594</td></tr><tr><td>ALL</td><td>2.0000</td><td>attention-recency</td><td>3</td><td>0.1813</td><td>1.0247</td><td>0.1539</td><td>3</td><td>0</td><td>0.1640</td><td>0.2007</td></tr><tr><td>ALL</td><td>2.0000</td><td>belady</td><td>3</td><td>0.1249</td><td>6.6581</td><td>1.0000</td><td>3</td><td>0</td><td>0.1102</td><td>0.1395</td></tr><tr><td>ALL</td><td>2.0000</td><td>lru-2</td><td>3</td><td>0.1871</td><td>0.4429</td><td>0.0665</td><td>3</td><td>0</td><td>0.1696</td><td>0.2066</td></tr><tr><td>ALL</td><td>2.0000</td><td>lru-hisparse</td><td>3</td><td>0.1915</td><td>0.0000</td><td>0.0000</td><td>0</td><td>3</td><td>0.1748</td><td>0.2124</td></tr><tr><td>ALL</td><td>3.0000</td><td>attention-recency</td><td>3</td><td>0.1372</td><td>0.4506</td><td>0.0821</td><td>3</td><td>0</td><td>0.1170</td><td>0.1546</td></tr><tr><td>ALL</td><td>3.0000</td><td>belady</td><td>3</td><td>0.0868</td><td>5.4857</td><td>1.0000</td><td>3</td><td>0</td><td>0.0722</td><td>0.0981</td></tr><tr><td>ALL</td><td>3.0000</td><td>lru-2</td><td>3</td><td>0.1422</td><td>-0.0523</td><td>-0.0095</td><td>0</td><td>0</td><td>0.1215</td><td>0.1602</td></tr><tr><td>ALL</td><td>3.0000</td><td>lru-hisparse</td><td>3</td><td>0.1417</td><td>0.0000</td><td>0.0000</td><td>0</td><td>3</td><td>0.1213</td><td>0.1601</td></tr><tr><td>ALL</td><td>4.0000</td><td>attention-recency</td><td>3</td><td>0.1120</td><td>0.2458</td><td>0.0524</td><td>3</td><td>0</td><td>0.0913</td><td>0.1277</td></tr><tr><td>ALL</td><td>4.0000</td><td>belady</td><td>3</td><td>0.0676</td><td>4.6916</td><td>1.0000</td><td>3</td><td>0</td><td>0.0543</td><td>0.0762</td></tr><tr><td>ALL</td><td>4.0000</td><td>lru-2</td><td>3</td><td>0.1160</td><td>-0.1517</td><td>-0.0323</td><td>0</td><td>0</td><td>0.0946</td><td>0.1319</td></tr><tr><td>ALL</td><td>4.0000</td><td>lru-hisparse</td><td>3</td><td>0.1145</td><td>0.0000</td><td>0.0000</td><td>0</td><td>3</td><td>0.0937</td><td>0.1307</td></tr><tr><td>domain:Code Repository Understanding</td><td>1.0000</td><td>attention-recency</td><td>1</td><td>0.3234</td><td>0.0000</td><td></td><td>0</td><td>1</td><td>0.3234</td><td>0.3234</td></tr><tr><td>domain:Code Repository Understanding</td><td>1.0000</td><td>belady</td><td>1</td><td>0.3234</td><td>0.0000</td><td></td><td>0</td><td>1</td><td>0.3234</td><td>0.3234</td></tr><tr><td>domain:Code Repository Understanding</td><td>1.0000</td><td>lru-2</td><td>1</td><td>0.3234</td><td>0.0000</td><td></td><td>0</td><td>1</td><td>0.3234</td><td>0.3234</td></tr><tr><td>domain:Code Repository Understanding</td><td>1.0000</td><td>lru-hisparse</td><td>1</td><td>0.3234</td><td>0.0000</td><td></td><td>0</td><td>1</td><td>0.3234</td><td>0.3234</td></tr><tr><td>domain:Code Repository Understanding</td><td>1.5000</td><td>attention-recency</td><td>1</td><td>0.2105</td><td>1.3870</td><td>0.2036</td><td>1</td><td>0</td><td>0.2105</td><td>0.2105</td></tr><tr><td>domain:Code Repository Understanding</td><td>1.5000</td><td>belady</td><td>1</td><td>0.1562</td><td>6.8123</td><td>1.0000</td><td>1</td><td>0</td><td>0.1562</td><td>0.1562</td></tr><tr><td>domain:Code Repository Understanding</td><td>1.5000</td><td>lru-2</td><td>1</td><td>0.2164</td><td>0.7881</td><td>0.1157</td><td>1</td><td>0</td><td>0.2164</td><td>0.2164</td></tr><tr><td>domain:Code Repository Understanding</td><td>1.5000</td><td>lru-hisparse</td><td>1</td><td>0.2243</td><td>0.0000</td><td>0.0000</td><td>0</td><td>1</td><td>0.2243</td><td>0.2243</td></tr><tr><td>domain:Code Repository Understanding</td><td>2.0000</td><td>attention-recency</td><td>1</td><td>0.1640</td><td>1.0824</td><td>0.1675</td><td>1</td><td>0</td><td>0.1640</td><td>0.1640</td></tr><tr><td>domain:Code Repository Understanding</td><td>2.0000</td><td>belady</td><td>1</td><td>0.1102</td><td>6.4613</td><td>1.0000</td><td>1</td><td>0</td><td>0.1102</td><td>0.1102</td></tr><tr><td>domain:Code Repository Understanding</td><td>2.0000</td><td>lru-2</td><td>1</td><td>0.1696</td><td>0.5166</td><td>0.0800</td><td>1</td><td>0</td><td>0.1696</td><td>0.1696</td></tr><tr><td>domain:Code Repository Understanding</td><td>2.0000</td><td>lru-hisparse</td><td>1</td><td>0.1748</td><td>0.0000</td><td>0.0000</td><td>0</td><td>1</td><td>0.1748</td><td>0.1748</td></tr><tr><td>domain:Code Repository Understanding</td><td>3.0000</td><td>attention-recency</td><td>1</td><td>0.1170</td><td>0.4290</td><td>0.0874</td><td>1</td><td>0</td><td>0.1170</td><td>0.1170</td></tr><tr><td>domain:Code Repository Understanding</td><td>3.0000</td><td>belady</td><td>1</td><td>0.0722</td><td>4.9077</td><td>1.0000</td><td>1</td><td>0</td><td>0.0722</td><td>0.0722</td></tr><tr><td>domain:Code Repository Understanding</td><td>3.0000</td><td>lru-2</td><td>1</td><td>0.1215</td><td>-0.0214</td><td>-0.0044</td><td>0</td><td>0</td><td>0.1215</td><td>0.1215</td></tr><tr><td>domain:Code Repository Understanding</td><td>3.0000</td><td>lru-hisparse</td><td>1</td><td>0.1213</td><td>0.0000</td><td>0.0000</td><td>0</td><td>1</td><td>0.1213</td><td>0.1213</td></tr><tr><td>domain:Code Repository Understanding</td><td>4.0000</td><td>attention-recency</td><td>1</td><td>0.0913</td><td>0.2343</td><td>0.0595</td><td>1</td><td>0</td><td>0.0913</td><td>0.0913</td></tr><tr><td>domain:Code Repository Understanding</td><td>4.0000</td><td>belady</td><td>1</td><td>0.0543</td><td>3.9396</td><td>1.0000</td><td>1</td><td>0</td><td>0.0543</td><td>0.0543</td></tr><tr><td>domain:Code Repository Understanding</td><td>4.0000</td><td>lru-2</td><td>1</td><td>0.0946</td><td>-0.0976</td><td>-0.0248</td><td>0</td><td>0</td><td>0.0946</td><td>0.0946</td></tr><tr><td>domain:Code Repository Understanding</td><td>4.0000</td><td>lru-hisparse</td><td>1</td><td>0.0937</td><td>0.0000</td><td>0.0000</td><td>0</td><td>1</td><td>0.0937</td><td>0.0937</td></tr><tr><td>domain:Long In-context Learning</td><td>1.0000</td><td>attention-recency</td><td>1</td><td>0.3453</td><td>0.0000</td><td></td><td>0</td><td>1</td><td>0.3453</td><td>0.3453</td></tr><tr><td>domain:Long In-context Learning</td><td>1.0000</td><td>belady</td><td>1</td><td>0.3453</td><td>0.0000</td><td></td><td>0</td><td>1</td><td>0.3453</td><td>0.3453</td></tr><tr><td>domain:Long In-context Learning</td><td>1.0000</td><td>lru-2</td><td>1</td><td>0.3453</td><td>0.0000</td><td></td><td>0</td><td>1</td><td>0.3453</td><td>0.3453</td></tr><tr><td>domain:Long In-context Learning</td><td>1.0000</td><td>lru-hisparse</td><td>1</td><td>0.3453</td><td>0.0000</td><td></td><td>0</td><td>1</td><td>0.3453</td><td>0.3453</td></tr><tr><td>domain:Long In-context Learning</td><td>1.5000</td><td>attention-recency</td><td>1</td><td>0.2421</td><td>1.7273</td><td>0.2336</td><td>1</td><td>0</td><td>0.2421</td><td>0.2421</td></tr><tr><td>domain:Long In-context Learning</td><td>1.5000</td><td>belady</td><td>1</td><td>0.1854</td><td>7.3927</td><td>1.0000</td><td>1</td><td>0</td><td>0.1854</td><td>0.1854</td></tr><tr><td>domain:Long In-context Learning</td><td>1.5000</td><td>lru-2</td><td>1</td><td>0.2496</td><td>0.9719</td><td>0.1315</td><td>1</td><td>0</td><td>0.2496</td><td>0.2496</td></tr><tr><td>domain:Long In-context Learning</td><td>1.5000</td><td>lru-hisparse</td><td>1</td><td>0.2594</td><td>0.0000</td><td>0.0000</td><td>0</td><td>1</td><td>0.2594</td><td>0.2594</td></tr><tr><td>domain:Long In-context Learning</td><td>2.0000</td><td>attention-recency</td><td>1</td><td>0.2007</td><td>1.1683</td><td>0.1603</td><td>1</td><td>0</td><td>0.2007</td><td>0.2007</td></tr><tr><td>domain:Long In-context Learning</td><td>2.0000</td><td>belady</td><td>1</td><td>0.1395</td><td>7.2860</td><td>1.0000</td><td>1</td><td>0</td><td>0.1395</td><td>0.1395</td></tr><tr><td>domain:Long In-context Learning</td><td>2.0000</td><td>lru-2</td><td>1</td><td>0.2066</td><td>0.5713</td><td>0.0784</td><td>1</td><td>0</td><td>0.2066</td><td>0.2066</td></tr><tr><td>domain:Long In-context Learning</td><td>2.0000</td><td>lru-hisparse</td><td>1</td><td>0.2124</td><td>0.0000</td><td>0.0000</td><td>0</td><td>1</td><td>0.2124</td><td>0.2124</td></tr><tr><td>domain:Long In-context Learning</td><td>3.0000</td><td>attention-recency</td><td>1</td><td>0.1546</td><td>0.5539</td><td>0.0893</td><td>1</td><td>0</td><td>0.1546</td><td>0.1546</td></tr><tr><td>domain:Long In-context Learning</td><td>3.0000</td><td>belady</td><td>1</td><td>0.0981</td><td>6.2052</td><td>1.0000</td><td>1</td><td>0</td><td>0.0981</td><td>0.0981</td></tr><tr><td>domain:Long In-context Learning</td><td>3.0000</td><td>lru-2</td><td>1</td><td>0.1602</td><td>-0.0102</td><td>-0.0016</td><td>0</td><td>0</td><td>0.1602</td><td>0.1602</td></tr><tr><td>domain:Long In-context Learning</td><td>3.0000</td><td>lru-hisparse</td><td>1</td><td>0.1601</td><td>0.0000</td><td>0.0000</td><td>0</td><td>1</td><td>0.1601</td><td>0.1601</td></tr><tr><td>domain:Long In-context Learning</td><td>4.0000</td><td>attention-recency</td><td>1</td><td>0.1277</td><td>0.2996</td><td>0.0550</td><td>1</td><td>0</td><td>0.1277</td><td>0.1277</td></tr><tr><td>domain:Long In-context Learning</td><td>4.0000</td><td>belady</td><td>1</td><td>0.0762</td><td>5.4487</td><td>1.0000</td><td>1</td><td>0</td><td>0.0762</td><td>0.0762</td></tr><tr><td>domain:Long In-context Learning</td><td>4.0000</td><td>lru-2</td><td>1</td><td>0.1319</td><td>-0.1200</td><td>-0.0220</td><td>0</td><td>0</td><td>0.1319</td><td>0.1319</td></tr><tr><td>domain:Long In-context Learning</td><td>4.0000</td><td>lru-hisparse</td><td>1</td><td>0.1307</td><td>0.0000</td><td>0.0000</td><td>0</td><td>1</td><td>0.1307</td><td>0.1307</td></tr><tr><td>domain:Multi-Document QA</td><td>1.0000</td><td>attention-recency</td><td>1</td><td>0.3211</td><td>0.0000</td><td></td><td>0</td><td>1</td><td>0.3211</td><td>0.3211</td></tr><tr><td>domain:Multi-Document QA</td><td>1.0000</td><td>belady</td><td>1</td><td>0.3211</td><td>0.0000</td><td></td><td>0</td><td>1</td><td>0.3211</td><td>0.3211</td></tr><tr><td>domain:Multi-Document QA</td><td>1.0000</td><td>lru-2</td><td>1</td><td>0.3211</td><td>0.0000</td><td></td><td>0</td><td>1</td><td>0.3211</td><td>0.3211</td></tr><tr><td>domain:Multi-Document QA</td><td>1.0000</td><td>lru-hisparse</td><td>1</td><td>0.3211</td><td>0.0000</td><td></td><td>0</td><td>1</td><td>0.3211</td><td>0.3211</td></tr><tr><td>domain:Multi-Document QA</td><td>1.5000</td><td>attention-recency</td><td>1</td><td>0.2180</td><td>1.2335</td><td>0.1881</td><td>1</td><td>0</td><td>0.2180</td><td>0.2180</td></tr><tr><td>domain:Multi-Document QA</td><td>1.5000</td><td>belady</td><td>1</td><td>0.1648</td><td>6.5588</td><td>1.0000</td><td>1</td><td>0</td><td>0.1648</td><td>0.1648</td></tr><tr><td>domain:Multi-Document QA</td><td>1.5000</td><td>lru-2</td><td>1</td><td>0.2237</td><td>0.6650</td><td>0.1014</td><td>1</td><td>0</td><td>0.2237</td><td>0.2237</td></tr><tr><td>domain:Multi-Document QA</td><td>1.5000</td><td>lru-hisparse</td><td>1</td><td>0.2303</td><td>0.0000</td><td>0.0000</td><td>0</td><td>1</td><td>0.2303</td><td>0.2303</td></tr><tr><td>domain:Multi-Document QA</td><td>2.0000</td><td>attention-recency</td><td>1</td><td>0.1792</td><td>0.8235</td><td>0.1322</td><td>1</td><td>0</td><td>0.1792</td><td>0.1792</td></tr><tr><td>domain:Multi-Document QA</td><td>2.0000</td><td>belady</td><td>1</td><td>0.1251</td><td>6.2270</td><td>1.0000</td><td>1</td><td>0</td><td>0.1251</td><td>0.1251</td></tr><tr><td>domain:Multi-Document QA</td><td>2.0000</td><td>lru-2</td><td>1</td><td>0.1850</td><td>0.2408</td><td>0.0387</td><td>1</td><td>0</td><td>0.1850</td><td>0.1850</td></tr><tr><td>domain:Multi-Document QA</td><td>2.0000</td><td>lru-hisparse</td><td>1</td><td>0.1874</td><td>0.0000</td><td>0.0000</td><td>0</td><td>1</td><td>0.1874</td><td>0.1874</td></tr><tr><td>domain:Multi-Document QA</td><td>3.0000</td><td>attention-recency</td><td>1</td><td>0.1398</td><td>0.3688</td><td>0.0690</td><td>1</td><td>0</td><td>0.1398</td><td>0.1398</td></tr><tr><td>domain:Multi-Document QA</td><td>3.0000</td><td>belady</td><td>1</td><td>0.0901</td><td>5.3441</td><td>1.0000</td><td>1</td><td>0</td><td>0.0901</td><td>0.0901</td></tr><tr><td>domain:Multi-Document QA</td><td>3.0000</td><td>lru-2</td><td>1</td><td>0.1448</td><td>-0.1252</td><td>-0.0234</td><td>0</td><td>0</td><td>0.1448</td><td>0.1448</td></tr><tr><td>domain:Multi-Document QA</td><td>3.0000</td><td>lru-hisparse</td><td>1</td><td>0.1435</td><td>0.0000</td><td>0.0000</td><td>0</td><td>1</td><td>0.1435</td><td>0.1435</td></tr><tr><td>domain:Multi-Document QA</td><td>4.0000</td><td>attention-recency</td><td>1</td><td>0.1170</td><td>0.2035</td><td>0.0434</td><td>1</td><td>0</td><td>0.1170</td><td>0.1170</td></tr><tr><td>domain:Multi-Document QA</td><td>4.0000</td><td>belady</td><td>1</td><td>0.0722</td><td>4.6865</td><td>1.0000</td><td>1</td><td>0</td><td>0.0722</td><td>0.0722</td></tr><tr><td>domain:Multi-Document QA</td><td>4.0000</td><td>lru-2</td><td>1</td><td>0.1214</td><td>-0.2376</td><td>-0.0507</td><td>0</td><td>0</td><td>0.1214</td><td>0.1214</td></tr><tr><td>domain:Multi-Document QA</td><td>4.0000</td><td>lru-hisparse</td><td>1</td><td>0.1191</td><td>0.0000</td><td>0.0000</td><td>0</td><td>1</td><td>0.1191</td><td>0.1191</td></tr></table>
+<h2>qwen3-4b-thinking-2507_oracle_k2048_100k_idx0.npz</h2>
+<h3>Layer improvement over LRU at 2×K (percentage points)</h3><table><tr><th>Layer</th><th>attention-recency</th><th>belady</th><th>lru-2</th><th>lru-hisparse</th></tr>
+<tr><th>0</th>
+<td style="background:rgba(30,150,100,0.018)">0.27</td>
+<td style="background:rgba(30,150,100,0.221)">3.32</td>
+<td style="background:rgba(30,150,100,0.029)">0.43</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>1</th>
+<td style="background:rgba(30,150,100,0.079)">1.19</td>
+<td style="background:rgba(30,150,100,0.453)">6.79</td>
+<td style="background:rgba(30,150,100,0.094)">1.41</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>2</th>
+<td style="background:rgba(30,150,100,0.051)">0.77</td>
+<td style="background:rgba(30,150,100,0.380)">5.70</td>
+<td style="background:rgba(30,150,100,0.047)">0.71</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>3</th>
+<td style="background:rgba(30,150,100,0.121)">1.81</td>
+<td style="background:rgba(30,150,100,0.602)">9.03</td>
+<td style="background:rgba(30,150,100,0.141)">2.12</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>4</th>
+<td style="background:rgba(30,150,100,0.078)">1.17</td>
+<td style="background:rgba(30,150,100,0.445)">6.68</td>
+<td style="background:rgba(30,150,100,0.074)">1.11</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>5</th>
+<td style="background:rgba(30,150,100,0.051)">0.77</td>
+<td style="background:rgba(30,150,100,0.380)">5.69</td>
+<td style="background:rgba(30,150,100,0.051)">0.77</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>6</th>
+<td style="background:rgba(30,150,100,0.051)">0.76</td>
+<td style="background:rgba(30,150,100,0.374)">5.62</td>
+<td style="background:rgba(30,150,100,0.018)">0.27</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>7</th>
+<td style="background:rgba(30,150,100,0.097)">1.45</td>
+<td style="background:rgba(30,150,100,0.644)">9.66</td>
+<td style="background:rgba(30,150,100,0.078)">1.17</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>8</th>
+<td style="background:rgba(30,150,100,0.075)">1.13</td>
+<td style="background:rgba(30,150,100,0.438)">6.57</td>
+<td style="background:rgba(30,150,100,0.036)">0.54</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>9</th>
+<td style="background:rgba(30,150,100,0.174)">2.62</td>
+<td style="background:rgba(30,150,100,0.706)">10.59</td>
+<td style="background:rgba(30,150,100,0.152)">2.28</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>10</th>
+<td style="background:rgba(30,150,100,0.033)">0.50</td>
+<td style="background:rgba(30,150,100,0.218)">3.27</td>
+<td style="background:rgba(30,150,100,0.023)">0.34</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>11</th>
+<td style="background:rgba(30,150,100,0.042)">0.63</td>
+<td style="background:rgba(30,150,100,0.300)">4.50</td>
+<td style="background:rgba(30,150,100,0.048)">0.72</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>12</th>
+<td style="background:rgba(30,150,100,0.106)">1.59</td>
+<td style="background:rgba(30,150,100,0.575)">8.62</td>
+<td style="background:rgba(30,150,100,0.105)">1.57</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>13</th>
+<td style="background:rgba(30,150,100,0.085)">1.27</td>
+<td style="background:rgba(30,150,100,0.553)">8.30</td>
+<td style="background:rgba(30,150,100,0.035)">0.53</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>14</th>
+<td style="background:rgba(30,150,100,0.058)">0.88</td>
+<td style="background:rgba(30,150,100,0.393)">5.90</td>
+<td style="background:rgba(30,150,100,0.027)">0.41</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>15</th>
+<td style="background:rgba(30,150,100,0.070)">1.05</td>
+<td style="background:rgba(30,150,100,0.516)">7.75</td>
+<td style="background:rgba(30,150,100,0.010)">0.14</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>16</th>
+<td style="background:rgba(30,150,100,0.065)">0.98</td>
+<td style="background:rgba(30,150,100,0.397)">5.95</td>
+<td style="background:rgba(30,150,100,0.012)">0.19</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>17</th>
+<td style="background:rgba(30,150,100,0.073)">1.09</td>
+<td style="background:rgba(30,150,100,0.491)">7.37</td>
+<td style="background:rgba(30,150,100,0.006)">0.09</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>18</th>
+<td style="background:rgba(30,150,100,0.066)">0.98</td>
+<td style="background:rgba(30,150,100,0.436)">6.53</td>
+<td style="background:rgba(210,60,50,0.002)">-0.03</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>19</th>
+<td style="background:rgba(30,150,100,0.081)">1.21</td>
+<td style="background:rgba(30,150,100,0.522)">7.82</td>
+<td style="background:rgba(30,150,100,0.031)">0.47</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>20</th>
+<td style="background:rgba(30,150,100,0.062)">0.93</td>
+<td style="background:rgba(30,150,100,0.544)">8.16</td>
+<td style="background:rgba(210,60,50,0.007)">-0.11</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>21</th>
+<td style="background:rgba(30,150,100,0.058)">0.86</td>
+<td style="background:rgba(30,150,100,0.473)">7.09</td>
+<td style="background:rgba(210,60,50,0.031)">-0.46</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>22</th>
+<td style="background:rgba(30,150,100,0.081)">1.21</td>
+<td style="background:rgba(30,150,100,0.464)">6.96</td>
+<td style="background:rgba(30,150,100,0.064)">0.97</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>23</th>
+<td style="background:rgba(30,150,100,0.054)">0.81</td>
+<td style="background:rgba(30,150,100,0.440)">6.60</td>
+<td style="background:rgba(210,60,50,0.016)">-0.24</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>24</th>
+<td style="background:rgba(30,150,100,0.065)">0.97</td>
+<td style="background:rgba(30,150,100,0.478)">7.18</td>
+<td style="background:rgba(210,60,50,0.016)">-0.23</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>25</th>
+<td style="background:rgba(30,150,100,0.067)">1.00</td>
+<td style="background:rgba(30,150,100,0.434)">6.52</td>
+<td style="background:rgba(30,150,100,0.014)">0.20</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>26</th>
+<td style="background:rgba(30,150,100,0.068)">1.02</td>
+<td style="background:rgba(30,150,100,0.513)">7.70</td>
+<td style="background:rgba(210,60,50,0.009)">-0.13</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>27</th>
+<td style="background:rgba(30,150,100,0.081)">1.22</td>
+<td style="background:rgba(30,150,100,0.532)">7.98</td>
+<td style="background:rgba(30,150,100,0.021)">0.32</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>28</th>
+<td style="background:rgba(30,150,100,0.067)">1.01</td>
+<td style="background:rgba(30,150,100,0.456)">6.85</td>
+<td style="background:rgba(210,60,50,0.010)">-0.15</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>29</th>
+<td style="background:rgba(30,150,100,0.107)">1.60</td>
+<td style="background:rgba(30,150,100,0.688)">10.33</td>
+<td style="background:rgba(30,150,100,0.032)">0.48</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>30</th>
+<td style="background:rgba(30,150,100,0.089)">1.34</td>
+<td style="background:rgba(30,150,100,0.554)">8.31</td>
+<td style="background:rgba(30,150,100,0.035)">0.52</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>31</th>
+<td style="background:rgba(30,150,100,0.099)">1.49</td>
+<td style="background:rgba(30,150,100,0.607)">9.10</td>
+<td style="background:rgba(30,150,100,0.032)">0.47</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>32</th>
+<td style="background:rgba(30,150,100,0.112)">1.68</td>
+<td style="background:rgba(30,150,100,0.656)">9.84</td>
+<td style="background:rgba(30,150,100,0.059)">0.88</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>33</th>
+<td style="background:rgba(30,150,100,0.141)">2.12</td>
+<td style="background:rgba(30,150,100,0.696)">10.45</td>
+<td style="background:rgba(30,150,100,0.068)">1.02</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>34</th>
+<td style="background:rgba(30,150,100,0.133)">2.00</td>
+<td style="background:rgba(30,150,100,0.600)">9.00</td>
+<td style="background:rgba(30,150,100,0.082)">1.22</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>35</th>
+<td style="background:rgba(30,150,100,0.045)">0.67</td>
+<td style="background:rgba(30,150,100,0.306)">4.59</td>
+<td style="background:rgba(30,150,100,0.038)">0.57</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+</table><h3>Selection stability versus LRU miss rate</h3><p>Horizontal: adjacent overlap (0–1). Vertical: miss rate (0–1). Hover for layer.</p><svg viewBox="0 0 540 280" width="540" role="img" aria-label="Overlap versus LRU miss rate"><path d="M30 10V250H510" fill="none" stroke="black"/><text x="10" y="265">0</text><text x="510" y="265">1</text><text x="10" y="20">1</text>
+<circle cx="395.4685153903904" cy="234.239921875" r="4" fill="#2563eb"><title>Layer 0: overlap 0.761, miss 0.066</title></circle>
+<circle cx="356.7196884384384" cy="212.25625" r="4" fill="#2563eb"><title>Layer 1: overlap 0.681, miss 0.157</title></circle>
+<circle cx="377.87396771771773" cy="213.57109375" r="4" fill="#2563eb"><title>Layer 2: overlap 0.725, miss 0.152</title></circle>
+<circle cx="330.2080987237237" cy="189.3860546875" r="4" fill="#2563eb"><title>Layer 3: overlap 0.625, miss 0.253</title></circle>
+<circle cx="356.95687875375376" cy="212.835390625" r="4" fill="#2563eb"><title>Layer 4: overlap 0.681, miss 0.155</title></circle>
+<circle cx="379.50802364864865" cy="215.31109375" r="4" fill="#2563eb"><title>Layer 5: overlap 0.728, miss 0.145</title></circle>
+<circle cx="378.67328265765764" cy="218.5816796875" r="4" fill="#2563eb"><title>Layer 6: overlap 0.726, miss 0.131</title></circle>
+<circle cx="307.411082957958" cy="174.5691015625" r="4" fill="#2563eb"><title>Layer 7: overlap 0.578, miss 0.314</title></circle>
+<circle cx="357.4479166666667" cy="206.6067578125" r="4" fill="#2563eb"><title>Layer 8: overlap 0.682, miss 0.181</title></circle>
+<circle cx="296.3961617867868" cy="172.0324609375" r="4" fill="#2563eb"><title>Layer 9: overlap 0.555, miss 0.325</title></circle>
+<circle cx="401.89306493993996" cy="231.86359375" r="4" fill="#2563eb"><title>Layer 10: overlap 0.775, miss 0.076</title></circle>
+<circle cx="391.216920045045" cy="223.8143359375" r="4" fill="#2563eb"><title>Layer 11: overlap 0.753, miss 0.109</title></circle>
+<circle cx="324.63471283783787" cy="187.235078125" r="4" fill="#2563eb"><title>Layer 12: overlap 0.614, miss 0.262</title></circle>
+<circle cx="323.35538663663664" cy="185.3177734375" r="4" fill="#2563eb"><title>Layer 13: overlap 0.611, miss 0.270</title></circle>
+<circle cx="372.2522522522523" cy="212.653046875" r="4" fill="#2563eb"><title>Layer 14: overlap 0.713, miss 0.156</title></circle>
+<circle cx="331.7567567567568" cy="193.15703125" r="4" fill="#2563eb"><title>Layer 15: overlap 0.629, miss 0.237</title></circle>
+<circle cx="359.4721283783784" cy="211.2051953125" r="4" fill="#2563eb"><title>Layer 16: overlap 0.686, miss 0.162</title></circle>
+<circle cx="335.7817192192192" cy="197.40953125" r="4" fill="#2563eb"><title>Layer 17: overlap 0.637, miss 0.219</title></circle>
+<circle cx="347.090137012012" cy="205.106171875" r="4" fill="#2563eb"><title>Layer 18: overlap 0.661, miss 0.187</title></circle>
+<circle cx="328.9946978228228" cy="191.86726562500002" r="4" fill="#2563eb"><title>Layer 19: overlap 0.623, miss 0.242</title></circle>
+<circle cx="319.47142454954957" cy="186.5848046875" r="4" fill="#2563eb"><title>Layer 20: overlap 0.603, miss 0.264</title></circle>
+<circle cx="337.43548235735733" cy="196.6451171875" r="4" fill="#2563eb"><title>Layer 21: overlap 0.640, miss 0.222</title></circle>
+<circle cx="352.94646208708707" cy="200.7504296875" r="4" fill="#2563eb"><title>Layer 22: overlap 0.673, miss 0.205</title></circle>
+<circle cx="352.91432057057057" cy="201.98933593750002" r="4" fill="#2563eb"><title>Layer 23: overlap 0.673, miss 0.200</title></circle>
+<circle cx="340.86242492492494" cy="193.8970703125" r="4" fill="#2563eb"><title>Layer 24: overlap 0.648, miss 0.234</title></circle>
+<circle cx="359.9718468468468" cy="205.6196875" r="4" fill="#2563eb"><title>Layer 25: overlap 0.687, miss 0.185</title></circle>
+<circle cx="336.8759384384385" cy="194.3096875" r="4" fill="#2563eb"><title>Layer 26: overlap 0.639, miss 0.232</title></circle>
+<circle cx="337.18163475975973" cy="192.350546875" r="4" fill="#2563eb"><title>Layer 27: overlap 0.640, miss 0.240</title></circle>
+<circle cx="352.9560810810811" cy="201.923359375" r="4" fill="#2563eb"><title>Layer 28: overlap 0.673, miss 0.200</title></circle>
+<circle cx="289.07657657657654" cy="166.2940234375" r="4" fill="#2563eb"><title>Layer 29: overlap 0.540, miss 0.349</title></circle>
+<circle cx="329.6877346096096" cy="191.261640625" r="4" fill="#2563eb"><title>Layer 30: overlap 0.624, miss 0.245</title></circle>
+<circle cx="313.2643581081081" cy="182.9116796875" r="4" fill="#2563eb"><title>Layer 31: overlap 0.590, miss 0.280</title></circle>
+<circle cx="310.57103978978984" cy="178.2419921875" r="4" fill="#2563eb"><title>Layer 32: overlap 0.585, miss 0.299</title></circle>
+<circle cx="287.09412537537537" cy="169.185390625" r="4" fill="#2563eb"><title>Layer 33: overlap 0.536, miss 0.337</title></circle>
+<circle cx="329.8517267267267" cy="188.76390625" r="4" fill="#2563eb"><title>Layer 34: overlap 0.625, miss 0.255</title></circle>
+<circle cx="392.78856981981977" cy="225.54671875" r="4" fill="#2563eb"><title>Layer 35: overlap 0.756, miss 0.102</title></circle>
+</svg>
+<details><summary>Continuous replay windows at 2×K</summary>
+<table><tr><th>policy</th><th>start</th><th>stop</th><th>miss_rate</th><th>improvement_pp</th><th>gap_closed</th></tr><tr><td>lru-hisparse</td><td>0</td><td>100</td><td>0.2763</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>100</td><td>200</td><td>0.2829</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>200</td><td>300</td><td>0.2556</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>300</td><td>400</td><td>0.2097</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>400</td><td>500</td><td>0.2053</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>500</td><td>600</td><td>0.2150</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>600</td><td>700</td><td>0.1841</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>700</td><td>800</td><td>0.1785</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>800</td><td>900</td><td>0.1706</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>900</td><td>1000</td><td>0.1455</td><td>0.0000</td><td>0.0000</td></tr><tr><td>belady</td><td>0</td><td>100</td><td>0.1977</td><td>7.8622</td><td>1.0000</td></tr><tr><td>belady</td><td>100</td><td>200</td><td>0.1871</td><td>9.5773</td><td>1.0000</td></tr><tr><td>belady</td><td>200</td><td>300</td><td>0.1693</td><td>8.6301</td><td>1.0000</td></tr><tr><td>belady</td><td>300</td><td>400</td><td>0.1374</td><td>7.2228</td><td>1.0000</td></tr><tr><td>belady</td><td>400</td><td>500</td><td>0.1307</td><td>7.4610</td><td>1.0000</td></tr><tr><td>belady</td><td>500</td><td>600</td><td>0.1372</td><td>7.7753</td><td>1.0000</td></tr><tr><td>belady</td><td>600</td><td>700</td><td>0.1197</td><td>6.4379</td><td>1.0000</td></tr><tr><td>belady</td><td>700</td><td>800</td><td>0.1153</td><td>6.3188</td><td>1.0000</td></tr><tr><td>belady</td><td>800</td><td>900</td><td>0.1092</td><td>6.1403</td><td>1.0000</td></tr><tr><td>belady</td><td>900</td><td>1000</td><td>0.0911</td><td>5.4342</td><td>1.0000</td></tr><tr><td>lru-2</td><td>0</td><td>100</td><td>0.2749</td><td>0.1419</td><td>0.0180</td></tr><tr><td>lru-2</td><td>100</td><td>200</td><td>0.2762</td><td>0.6690</td><td>0.0699</td></tr><tr><td>lru-2</td><td>200</td><td>300</td><td>0.2508</td><td>0.4854</td><td>0.0562</td></tr><tr><td>lru-2</td><td>300</td><td>400</td><td>0.2081</td><td>0.1582</td><td>0.0219</td></tr><tr><td>lru-2</td><td>400</td><td>500</td><td>0.1950</td><td>1.0302</td><td>0.1381</td></tr><tr><td>lru-2</td><td>500</td><td>600</td><td>0.2030</td><td>1.1945</td><td>0.1536</td></tr><tr><td>lru-2</td><td>600</td><td>700</td><td>0.1790</td><td>0.5132</td><td>0.0797</td></tr><tr><td>lru-2</td><td>700</td><td>800</td><td>0.1727</td><td>0.5884</td><td>0.0931</td></tr><tr><td>lru-2</td><td>800</td><td>900</td><td>0.1638</td><td>0.6853</td><td>0.1116</td></tr><tr><td>lru-2</td><td>900</td><td>1000</td><td>0.1430</td><td>0.2471</td><td>0.0455</td></tr><tr><td>attention-recency</td><td>0</td><td>100</td><td>0.2676</td><td>0.8710</td><td>0.1108</td></tr><tr><td>attention-recency</td><td>100</td><td>200</td><td>0.2649</td><td>1.7952</td><td>0.1874</td></tr><tr><td>attention-recency</td><td>200</td><td>300</td><td>0.2398</td><td>1.5804</td><td>0.1831</td></tr><tr><td>attention-recency</td><td>300</td><td>400</td><td>0.1990</td><td>1.0636</td><td>0.1473</td></tr><tr><td>attention-recency</td><td>400</td><td>500</td><td>0.1932</td><td>1.2115</td><td>0.1624</td></tr><tr><td>attention-recency</td><td>500</td><td>600</td><td>0.2004</td><td>1.4601</td><td>0.1878</td></tr><tr><td>attention-recency</td><td>600</td><td>700</td><td>0.1742</td><td>0.9956</td><td>0.1547</td></tr><tr><td>attention-recency</td><td>700</td><td>800</td><td>0.1684</td><td>1.0179</td><td>0.1611</td></tr><tr><td>attention-recency</td><td>800</td><td>900</td><td>0.1608</td><td>0.9850</td><td>0.1604</td></tr><tr><td>attention-recency</td><td>900</td><td>1000</td><td>0.1384</td><td>0.7024</td><td>0.1293</td></tr></table>
+</details>
+<h2>qwen3-4b-thinking-2507_oracle_k2048_100k_idx2.npz</h2>
+<h3>Layer improvement over LRU at 2×K (percentage points)</h3><table><tr><th>Layer</th><th>attention-recency</th><th>belady</th><th>lru-2</th><th>lru-hisparse</th></tr>
+<tr><th>0</th>
+<td style="background:rgba(30,150,100,0.012)">0.18</td>
+<td style="background:rgba(30,150,100,0.160)">2.39</td>
+<td style="background:rgba(30,150,100,0.007)">0.10</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>1</th>
+<td style="background:rgba(30,150,100,0.042)">0.62</td>
+<td style="background:rgba(30,150,100,0.303)">4.54</td>
+<td style="background:rgba(30,150,100,0.055)">0.82</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>2</th>
+<td style="background:rgba(30,150,100,0.048)">0.71</td>
+<td style="background:rgba(30,150,100,0.318)">4.77</td>
+<td style="background:rgba(30,150,100,0.031)">0.47</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>3</th>
+<td style="background:rgba(30,150,100,0.074)">1.11</td>
+<td style="background:rgba(30,150,100,0.477)">7.16</td>
+<td style="background:rgba(30,150,100,0.118)">1.77</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>4</th>
+<td style="background:rgba(30,150,100,0.054)">0.81</td>
+<td style="background:rgba(30,150,100,0.372)">5.59</td>
+<td style="background:rgba(30,150,100,0.049)">0.74</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>5</th>
+<td style="background:rgba(30,150,100,0.045)">0.68</td>
+<td style="background:rgba(30,150,100,0.311)">4.66</td>
+<td style="background:rgba(30,150,100,0.062)">0.94</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>6</th>
+<td style="background:rgba(30,150,100,0.048)">0.71</td>
+<td style="background:rgba(30,150,100,0.361)">5.41</td>
+<td style="background:rgba(30,150,100,0.016)">0.24</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>7</th>
+<td style="background:rgba(30,150,100,0.104)">1.56</td>
+<td style="background:rgba(30,150,100,0.596)">8.94</td>
+<td style="background:rgba(30,150,100,0.039)">0.59</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>8</th>
+<td style="background:rgba(30,150,100,0.066)">0.99</td>
+<td style="background:rgba(30,150,100,0.411)">6.16</td>
+<td style="background:rgba(210,60,50,0.001)">-0.02</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>9</th>
+<td style="background:rgba(30,150,100,0.109)">1.63</td>
+<td style="background:rgba(30,150,100,0.588)">8.82</td>
+<td style="background:rgba(30,150,100,0.059)">0.89</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>10</th>
+<td style="background:rgba(30,150,100,0.040)">0.60</td>
+<td style="background:rgba(30,150,100,0.276)">4.14</td>
+<td style="background:rgba(30,150,100,0.017)">0.25</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>11</th>
+<td style="background:rgba(30,150,100,0.035)">0.52</td>
+<td style="background:rgba(30,150,100,0.252)">3.78</td>
+<td style="background:rgba(30,150,100,0.050)">0.74</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>12</th>
+<td style="background:rgba(30,150,100,0.071)">1.07</td>
+<td style="background:rgba(30,150,100,0.503)">7.55</td>
+<td style="background:rgba(30,150,100,0.038)">0.57</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>13</th>
+<td style="background:rgba(30,150,100,0.058)">0.88</td>
+<td style="background:rgba(30,150,100,0.447)">6.71</td>
+<td style="background:rgba(210,60,50,0.001)">-0.01</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>14</th>
+<td style="background:rgba(30,150,100,0.043)">0.65</td>
+<td style="background:rgba(30,150,100,0.322)">4.82</td>
+<td style="background:rgba(30,150,100,0.010)">0.15</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>15</th>
+<td style="background:rgba(30,150,100,0.056)">0.84</td>
+<td style="background:rgba(30,150,100,0.433)">6.50</td>
+<td style="background:rgba(30,150,100,0.005)">0.08</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>16</th>
+<td style="background:rgba(30,150,100,0.039)">0.59</td>
+<td style="background:rgba(30,150,100,0.336)">5.04</td>
+<td style="background:rgba(30,150,100,0.010)">0.15</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>17</th>
+<td style="background:rgba(30,150,100,0.057)">0.85</td>
+<td style="background:rgba(30,150,100,0.438)">6.58</td>
+<td style="background:rgba(30,150,100,0.012)">0.19</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>18</th>
+<td style="background:rgba(30,150,100,0.044)">0.65</td>
+<td style="background:rgba(30,150,100,0.348)">5.22</td>
+<td style="background:rgba(30,150,100,0.012)">0.18</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>19</th>
+<td style="background:rgba(30,150,100,0.052)">0.78</td>
+<td style="background:rgba(30,150,100,0.465)">6.98</td>
+<td style="background:rgba(30,150,100,0.033)">0.50</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>20</th>
+<td style="background:rgba(30,150,100,0.040)">0.60</td>
+<td style="background:rgba(30,150,100,0.436)">6.54</td>
+<td style="background:rgba(210,60,50,0.010)">-0.15</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>21</th>
+<td style="background:rgba(30,150,100,0.039)">0.59</td>
+<td style="background:rgba(30,150,100,0.396)">5.94</td>
+<td style="background:rgba(210,60,50,0.030)">-0.45</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>22</th>
+<td style="background:rgba(30,150,100,0.044)">0.66</td>
+<td style="background:rgba(30,150,100,0.390)">5.85</td>
+<td style="background:rgba(30,150,100,0.025)">0.37</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>23</th>
+<td style="background:rgba(30,150,100,0.026)">0.40</td>
+<td style="background:rgba(30,150,100,0.314)">4.71</td>
+<td style="background:rgba(210,60,50,0.034)">-0.50</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>24</th>
+<td style="background:rgba(30,150,100,0.040)">0.60</td>
+<td style="background:rgba(30,150,100,0.368)">5.51</td>
+<td style="background:rgba(210,60,50,0.022)">-0.33</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>25</th>
+<td style="background:rgba(30,150,100,0.052)">0.79</td>
+<td style="background:rgba(30,150,100,0.395)">5.93</td>
+<td style="background:rgba(30,150,100,0.012)">0.18</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>26</th>
+<td style="background:rgba(30,150,100,0.047)">0.70</td>
+<td style="background:rgba(30,150,100,0.433)">6.50</td>
+<td style="background:rgba(210,60,50,0.018)">-0.27</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>27</th>
+<td style="background:rgba(30,150,100,0.073)">1.09</td>
+<td style="background:rgba(30,150,100,0.494)">7.41</td>
+<td style="background:rgba(30,150,100,0.005)">0.08</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>28</th>
+<td style="background:rgba(30,150,100,0.044)">0.66</td>
+<td style="background:rgba(30,150,100,0.399)">5.99</td>
+<td style="background:rgba(210,60,50,0.017)">-0.25</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>29</th>
+<td style="background:rgba(30,150,100,0.078)">1.17</td>
+<td style="background:rgba(30,150,100,0.591)">8.87</td>
+<td style="background:rgba(30,150,100,0.004)">0.06</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>30</th>
+<td style="background:rgba(30,150,100,0.062)">0.93</td>
+<td style="background:rgba(30,150,100,0.481)">7.21</td>
+<td style="background:rgba(30,150,100,0.005)">0.07</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>31</th>
+<td style="background:rgba(30,150,100,0.070)">1.05</td>
+<td style="background:rgba(30,150,100,0.554)">8.31</td>
+<td style="background:rgba(210,60,50,0.004)">-0.06</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>32</th>
+<td style="background:rgba(30,150,100,0.071)">1.07</td>
+<td style="background:rgba(30,150,100,0.575)">8.63</td>
+<td style="background:rgba(30,150,100,0.006)">0.08</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>33</th>
+<td style="background:rgba(30,150,100,0.082)">1.23</td>
+<td style="background:rgba(30,150,100,0.638)">9.57</td>
+<td style="background:rgba(30,150,100,0.005)">0.08</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>34</th>
+<td style="background:rgba(30,150,100,0.078)">1.18</td>
+<td style="background:rgba(30,150,100,0.492)">7.38</td>
+<td style="background:rgba(30,150,100,0.013)">0.20</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>35</th>
+<td style="background:rgba(30,150,100,0.033)">0.50</td>
+<td style="background:rgba(30,150,100,0.271)">4.06</td>
+<td style="background:rgba(30,150,100,0.015)">0.22</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+</table><h3>Selection stability versus LRU miss rate</h3><p>Horizontal: adjacent overlap (0–1). Vertical: miss rate (0–1). Hover for layer.</p><svg viewBox="0 0 540 280" width="540" role="img" aria-label="Overlap versus LRU miss rate"><path d="M30 10V250H510" fill="none" stroke="black"/><text x="10" y="265">0</text><text x="510" y="265">1</text><text x="10" y="20">1</text>
+<circle cx="409.6950075075075" cy="238.534375" r="4" fill="#2563eb"><title>Layer 0: overlap 0.791, miss 0.048</title></circle>
+<circle cx="388.28289226726724" cy="223.9338671875" r="4" fill="#2563eb"><title>Layer 1: overlap 0.746, miss 0.109</title></circle>
+<circle cx="391.63945195195197" cy="216.641640625" r="4" fill="#2563eb"><title>Layer 2: overlap 0.753, miss 0.139</title></circle>
+<circle cx="352.5469219219219" cy="195.39554687499998" r="4" fill="#2563eb"><title>Layer 3: overlap 0.672, miss 0.228</title></circle>
+<circle cx="376.53880442942943" cy="218.5333984375" r="4" fill="#2563eb"><title>Layer 4: overlap 0.722, miss 0.131</title></circle>
+<circle cx="391.3572165915916" cy="218.595390625" r="4" fill="#2563eb"><title>Layer 5: overlap 0.753, miss 0.131</title></circle>
+<circle cx="379.57394894894895" cy="218.501171875" r="4" fill="#2563eb"><title>Layer 6: overlap 0.728, miss 0.131</title></circle>
+<circle cx="305.92623873873873" cy="175.4939453125" r="4" fill="#2563eb"><title>Layer 7: overlap 0.575, miss 0.310</title></circle>
+<circle cx="354.87987987987987" cy="208.3755859375" r="4" fill="#2563eb"><title>Layer 8: overlap 0.677, miss 0.173</title></circle>
+<circle cx="310.0171265015015" cy="182.2655078125" r="4" fill="#2563eb"><title>Layer 9: overlap 0.583, miss 0.282</title></circle>
+<circle cx="390.01689189189193" cy="225.7740625" r="4" fill="#2563eb"><title>Layer 10: overlap 0.750, miss 0.101</title></circle>
+<circle cx="400.4612424924925" cy="227.2005859375" r="4" fill="#2563eb"><title>Layer 11: overlap 0.772, miss 0.095</title></circle>
+<circle cx="338.7509384384385" cy="193.5356640625" r="4" fill="#2563eb"><title>Layer 12: overlap 0.643, miss 0.235</title></circle>
+<circle cx="348.42248498498503" cy="196.6534375" r="4" fill="#2563eb"><title>Layer 13: overlap 0.663, miss 0.222</title></circle>
+<circle cx="385.2803584834835" cy="218.250625" r="4" fill="#2563eb"><title>Layer 14: overlap 0.740, miss 0.132</title></circle>
+<circle cx="347.58399024024027" cy="203.10953125" r="4" fill="#2563eb"><title>Layer 15: overlap 0.662, miss 0.195</title></circle>
+<circle cx="374.0693036786787" cy="217.4700390625" r="4" fill="#2563eb"><title>Layer 16: overlap 0.717, miss 0.136</title></circle>
+<circle cx="341.44941816816817" cy="202.7892578125" r="4" fill="#2563eb"><title>Layer 17: overlap 0.649, miss 0.197</title></circle>
+<circle cx="363.43304241741737" cy="215.52730468750002" r="4" fill="#2563eb"><title>Layer 18: overlap 0.695, miss 0.144</title></circle>
+<circle cx="340.19191066066065" cy="198.750625" r="4" fill="#2563eb"><title>Layer 19: overlap 0.646, miss 0.214</title></circle>
+<circle cx="336.40953453453454" cy="199.37160156250002" r="4" fill="#2563eb"><title>Layer 20: overlap 0.638, miss 0.211</title></circle>
+<circle cx="347.34703453453454" cy="206.1859375" r="4" fill="#2563eb"><title>Layer 21: overlap 0.661, miss 0.183</title></circle>
+<circle cx="363.60735735735733" cy="205.0515625" r="4" fill="#2563eb"><title>Layer 22: overlap 0.695, miss 0.187</title></circle>
+<circle cx="371.2028434684685" cy="212.8716015625" r="4" fill="#2563eb"><title>Layer 23: overlap 0.711, miss 0.155</title></circle>
+<circle cx="360.2529091591592" cy="206.9313671875" r="4" fill="#2563eb"><title>Layer 24: overlap 0.688, miss 0.179</title></circle>
+<circle cx="364.5725412912913" cy="206.4511328125" r="4" fill="#2563eb"><title>Layer 25: overlap 0.697, miss 0.181</title></circle>
+<circle cx="346.81329767267266" cy="198.772421875" r="4" fill="#2563eb"><title>Layer 26: overlap 0.660, miss 0.213</title></circle>
+<circle cx="334.9739583333333" cy="192.61808593749998" r="4" fill="#2563eb"><title>Layer 27: overlap 0.635, miss 0.239</title></circle>
+<circle cx="362.5926707957958" cy="205.8644921875" r="4" fill="#2563eb"><title>Layer 28: overlap 0.693, miss 0.184</title></circle>
+<circle cx="306.98878566066065" cy="178.520546875" r="4" fill="#2563eb"><title>Layer 29: overlap 0.577, miss 0.298</title></circle>
+<circle cx="341.1338682432432" cy="196.811171875" r="4" fill="#2563eb"><title>Layer 30: overlap 0.648, miss 0.222</title></circle>
+<circle cx="320.2024680930931" cy="188.01578125" r="4" fill="#2563eb"><title>Layer 31: overlap 0.605, miss 0.258</title></circle>
+<circle cx="321.17656719219224" cy="186.4146484375" r="4" fill="#2563eb"><title>Layer 32: overlap 0.607, miss 0.265</title></circle>
+<circle cx="298.7509384384384" cy="176.3416796875" r="4" fill="#2563eb"><title>Layer 33: overlap 0.560, miss 0.307</title></circle>
+<circle cx="342.4927271021021" cy="197.48429687499998" r="4" fill="#2563eb"><title>Layer 34: overlap 0.651, miss 0.219</title></circle>
+<circle cx="405.28293918918916" cy="227.7448046875" r="4" fill="#2563eb"><title>Layer 35: overlap 0.782, miss 0.093</title></circle>
+</svg>
+<details><summary>Continuous replay windows at 2×K</summary>
+<table><tr><th>policy</th><th>start</th><th>stop</th><th>miss_rate</th><th>improvement_pp</th><th>gap_closed</th></tr><tr><td>lru-hisparse</td><td>0</td><td>100</td><td>0.1905</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>100</td><td>200</td><td>0.2482</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>200</td><td>300</td><td>0.2406</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>300</td><td>400</td><td>0.2210</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>400</td><td>500</td><td>0.1916</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>500</td><td>600</td><td>0.2086</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>600</td><td>700</td><td>0.1985</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>700</td><td>800</td><td>0.1351</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>800</td><td>900</td><td>0.1266</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>900</td><td>1000</td><td>0.1135</td><td>0.0000</td><td>0.0000</td></tr><tr><td>belady</td><td>0</td><td>100</td><td>0.1326</td><td>5.7854</td><td>1.0000</td></tr><tr><td>belady</td><td>100</td><td>200</td><td>0.1643</td><td>8.3877</td><td>1.0000</td></tr><tr><td>belady</td><td>200</td><td>300</td><td>0.1613</td><td>7.9295</td><td>1.0000</td></tr><tr><td>belady</td><td>300</td><td>400</td><td>0.1488</td><td>7.2192</td><td>1.0000</td></tr><tr><td>belady</td><td>400</td><td>500</td><td>0.1281</td><td>6.3532</td><td>1.0000</td></tr><tr><td>belady</td><td>500</td><td>600</td><td>0.1385</td><td>7.0084</td><td>1.0000</td></tr><tr><td>belady</td><td>600</td><td>700</td><td>0.1331</td><td>6.5403</td><td>1.0000</td></tr><tr><td>belady</td><td>700</td><td>800</td><td>0.0905</td><td>4.4571</td><td>1.0000</td></tr><tr><td>belady</td><td>800</td><td>900</td><td>0.0803</td><td>4.6272</td><td>1.0000</td></tr><tr><td>belady</td><td>900</td><td>1000</td><td>0.0739</td><td>3.9617</td><td>1.0000</td></tr><tr><td>lru-2</td><td>0</td><td>100</td><td>0.1861</td><td>0.4367</td><td>0.0755</td></tr><tr><td>lru-2</td><td>100</td><td>200</td><td>0.2389</td><td>0.9268</td><td>0.1105</td></tr><tr><td>lru-2</td><td>200</td><td>300</td><td>0.2386</td><td>0.1963</td><td>0.0248</td></tr><tr><td>lru-2</td><td>300</td><td>400</td><td>0.2168</td><td>0.4160</td><td>0.0576</td></tr><tr><td>lru-2</td><td>400</td><td>500</td><td>0.1913</td><td>0.0366</td><td>0.0058</td></tr><tr><td>lru-2</td><td>500</td><td>600</td><td>0.2039</td><td>0.4612</td><td>0.0658</td></tr><tr><td>lru-2</td><td>600</td><td>700</td><td>0.1974</td><td>0.1111</td><td>0.0170</td></tr><tr><td>lru-2</td><td>700</td><td>800</td><td>0.1376</td><td>-0.2511</td><td>-0.0563</td></tr><tr><td>lru-2</td><td>800</td><td>900</td><td>0.1255</td><td>0.1085</td><td>0.0234</td></tr><tr><td>lru-2</td><td>900</td><td>1000</td><td>0.1139</td><td>-0.0344</td><td>-0.0087</td></tr><tr><td>attention-recency</td><td>0</td><td>100</td><td>0.1852</td><td>0.5272</td><td>0.0911</td></tr><tr><td>attention-recency</td><td>100</td><td>200</td><td>0.2367</td><td>1.1440</td><td>0.1364</td></tr><tr><td>attention-recency</td><td>200</td><td>300</td><td>0.2307</td><td>0.9872</td><td>0.1245</td></tr><tr><td>attention-recency</td><td>300</td><td>400</td><td>0.2096</td><td>1.1309</td><td>0.1566</td></tr><tr><td>attention-recency</td><td>400</td><td>500</td><td>0.1837</td><td>0.7986</td><td>0.1257</td></tr><tr><td>attention-recency</td><td>500</td><td>600</td><td>0.1982</td><td>1.0314</td><td>0.1472</td></tr><tr><td>attention-recency</td><td>600</td><td>700</td><td>0.1887</td><td>0.9784</td><td>0.1496</td></tr><tr><td>attention-recency</td><td>700</td><td>800</td><td>0.1302</td><td>0.4916</td><td>0.1103</td></tr><tr><td>attention-recency</td><td>800</td><td>900</td><td>0.1203</td><td>0.6332</td><td>0.1368</td></tr><tr><td>attention-recency</td><td>900</td><td>1000</td><td>0.1084</td><td>0.5122</td><td>0.1293</td></tr></table>
+</details>
+<h2>qwen3-4b-thinking-2507_oracle_k2048_100k_idx7.npz</h2>
+<h3>Layer improvement over LRU at 2×K (percentage points)</h3><table><tr><th>Layer</th><th>attention-recency</th><th>belady</th><th>lru-2</th><th>lru-hisparse</th></tr>
+<tr><th>0</th>
+<td style="background:rgba(30,150,100,0.019)">0.28</td>
+<td style="background:rgba(30,150,100,0.226)">3.38</td>
+<td style="background:rgba(30,150,100,0.027)">0.41</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>1</th>
+<td style="background:rgba(30,150,100,0.031)">0.47</td>
+<td style="background:rgba(30,150,100,0.254)">3.81</td>
+<td style="background:rgba(30,150,100,0.033)">0.49</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>2</th>
+<td style="background:rgba(30,150,100,0.038)">0.57</td>
+<td style="background:rgba(30,150,100,0.294)">4.42</td>
+<td style="background:rgba(30,150,100,0.026)">0.40</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>3</th>
+<td style="background:rgba(30,150,100,0.093)">1.39</td>
+<td style="background:rgba(30,150,100,0.489)">7.33</td>
+<td style="background:rgba(30,150,100,0.105)">1.58</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>4</th>
+<td style="background:rgba(30,150,100,0.052)">0.78</td>
+<td style="background:rgba(30,150,100,0.339)">5.08</td>
+<td style="background:rgba(30,150,100,0.036)">0.53</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>5</th>
+<td style="background:rgba(30,150,100,0.043)">0.65</td>
+<td style="background:rgba(30,150,100,0.334)">5.01</td>
+<td style="background:rgba(30,150,100,0.046)">0.69</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>6</th>
+<td style="background:rgba(30,150,100,0.052)">0.78</td>
+<td style="background:rgba(30,150,100,0.352)">5.28</td>
+<td style="background:rgba(30,150,100,0.025)">0.37</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>7</th>
+<td style="background:rgba(30,150,100,0.110)">1.65</td>
+<td style="background:rgba(30,150,100,0.619)">9.29</td>
+<td style="background:rgba(30,150,100,0.060)">0.90</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>8</th>
+<td style="background:rgba(30,150,100,0.070)">1.05</td>
+<td style="background:rgba(30,150,100,0.386)">5.79</td>
+<td style="background:rgba(30,150,100,0.021)">0.32</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>9</th>
+<td style="background:rgba(30,150,100,0.156)">2.35</td>
+<td style="background:rgba(30,150,100,0.667)">10.00</td>
+<td style="background:rgba(30,150,100,0.126)">1.89</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>10</th>
+<td style="background:rgba(30,150,100,0.034)">0.51</td>
+<td style="background:rgba(30,150,100,0.225)">3.37</td>
+<td style="background:rgba(30,150,100,0.028)">0.43</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>11</th>
+<td style="background:rgba(30,150,100,0.039)">0.58</td>
+<td style="background:rgba(30,150,100,0.274)">4.11</td>
+<td style="background:rgba(30,150,100,0.053)">0.79</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>12</th>
+<td style="background:rgba(30,150,100,0.117)">1.76</td>
+<td style="background:rgba(30,150,100,0.565)">8.47</td>
+<td style="background:rgba(30,150,100,0.102)">1.53</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>13</th>
+<td style="background:rgba(30,150,100,0.092)">1.38</td>
+<td style="background:rgba(30,150,100,0.496)">7.44</td>
+<td style="background:rgba(30,150,100,0.045)">0.67</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>14</th>
+<td style="background:rgba(30,150,100,0.054)">0.81</td>
+<td style="background:rgba(30,150,100,0.360)">5.39</td>
+<td style="background:rgba(30,150,100,0.017)">0.26</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>15</th>
+<td style="background:rgba(30,150,100,0.084)">1.26</td>
+<td style="background:rgba(30,150,100,0.475)">7.12</td>
+<td style="background:rgba(30,150,100,0.035)">0.53</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>16</th>
+<td style="background:rgba(30,150,100,0.056)">0.84</td>
+<td style="background:rgba(30,150,100,0.352)">5.29</td>
+<td style="background:rgba(30,150,100,0.022)">0.32</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>17</th>
+<td style="background:rgba(30,150,100,0.083)">1.24</td>
+<td style="background:rgba(30,150,100,0.486)">7.29</td>
+<td style="background:rgba(30,150,100,0.033)">0.50</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>18</th>
+<td style="background:rgba(30,150,100,0.066)">0.99</td>
+<td style="background:rgba(30,150,100,0.368)">5.52</td>
+<td style="background:rgba(30,150,100,0.033)">0.50</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>19</th>
+<td style="background:rgba(30,150,100,0.081)">1.22</td>
+<td style="background:rgba(30,150,100,0.480)">7.20</td>
+<td style="background:rgba(30,150,100,0.046)">0.70</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>20</th>
+<td style="background:rgba(30,150,100,0.072)">1.07</td>
+<td style="background:rgba(30,150,100,0.493)">7.40</td>
+<td style="background:rgba(30,150,100,0.010)">0.15</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>21</th>
+<td style="background:rgba(30,150,100,0.072)">1.08</td>
+<td style="background:rgba(30,150,100,0.457)">6.85</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>22</th>
+<td style="background:rgba(30,150,100,0.067)">1.01</td>
+<td style="background:rgba(30,150,100,0.430)">6.44</td>
+<td style="background:rgba(30,150,100,0.033)">0.49</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>23</th>
+<td style="background:rgba(30,150,100,0.049)">0.74</td>
+<td style="background:rgba(30,150,100,0.383)">5.74</td>
+<td style="background:rgba(210,60,50,0.006)">-0.09</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>24</th>
+<td style="background:rgba(30,150,100,0.059)">0.88</td>
+<td style="background:rgba(30,150,100,0.425)">6.38</td>
+<td style="background:rgba(210,60,50,0.002)">-0.03</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>25</th>
+<td style="background:rgba(30,150,100,0.060)">0.90</td>
+<td style="background:rgba(30,150,100,0.393)">5.89</td>
+<td style="background:rgba(30,150,100,0.013)">0.19</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>26</th>
+<td style="background:rgba(30,150,100,0.070)">1.04</td>
+<td style="background:rgba(30,150,100,0.460)">6.90</td>
+<td style="background:rgba(30,150,100,0.008)">0.12</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>27</th>
+<td style="background:rgba(30,150,100,0.083)">1.24</td>
+<td style="background:rgba(30,150,100,0.468)">7.03</td>
+<td style="background:rgba(30,150,100,0.023)">0.34</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>28</th>
+<td style="background:rgba(30,150,100,0.056)">0.84</td>
+<td style="background:rgba(30,150,100,0.386)">5.79</td>
+<td style="background:rgba(210,60,50,0.002)">-0.03</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>29</th>
+<td style="background:rgba(30,150,100,0.111)">1.66</td>
+<td style="background:rgba(30,150,100,0.609)">9.14</td>
+<td style="background:rgba(30,150,100,0.035)">0.52</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>30</th>
+<td style="background:rgba(30,150,100,0.077)">1.16</td>
+<td style="background:rgba(30,150,100,0.468)">7.02</td>
+<td style="background:rgba(30,150,100,0.026)">0.40</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>31</th>
+<td style="background:rgba(30,150,100,0.091)">1.36</td>
+<td style="background:rgba(30,150,100,0.532)">7.98</td>
+<td style="background:rgba(30,150,100,0.025)">0.38</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>32</th>
+<td style="background:rgba(30,150,100,0.101)">1.52</td>
+<td style="background:rgba(30,150,100,0.574)">8.61</td>
+<td style="background:rgba(30,150,100,0.039)">0.59</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>33</th>
+<td style="background:rgba(30,150,100,0.119)">1.79</td>
+<td style="background:rgba(30,150,100,0.593)">8.90</td>
+<td style="background:rgba(30,150,100,0.045)">0.68</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>34</th>
+<td style="background:rgba(30,150,100,0.108)">1.62</td>
+<td style="background:rgba(30,150,100,0.522)">7.83</td>
+<td style="background:rgba(30,150,100,0.047)">0.71</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+<tr><th>35</th>
+<td style="background:rgba(30,150,100,0.033)">0.49</td>
+<td style="background:rgba(30,150,100,0.273)">4.09</td>
+<td style="background:rgba(30,150,100,0.026)">0.39</td>
+<td style="background:rgba(30,150,100,0.000)">0.00</td>
+</tr>
+</table><h3>Selection stability versus LRU miss rate</h3><p>Horizontal: adjacent overlap (0–1). Vertical: miss rate (0–1). Hover for layer.</p><svg viewBox="0 0 540 280" width="540" role="img" aria-label="Overlap versus LRU miss rate"><path d="M30 10V250H510" fill="none" stroke="black"/><text x="10" y="265">0</text><text x="510" y="265">1</text><text x="10" y="20">1</text>
+<circle cx="392.4324324324324" cy="233.8976171875" r="4" fill="#2563eb"><title>Layer 0: overlap 0.755, miss 0.067</title></circle>
+<circle cx="393.7213776276276" cy="228.70515625" r="4" fill="#2563eb"><title>Layer 1: overlap 0.758, miss 0.089</title></circle>
+<circle cx="396.2087087087087" cy="223.4156640625" r="4" fill="#2563eb"><title>Layer 2: overlap 0.763, miss 0.111</title></circle>
+<circle cx="353.67304804804803" cy="204.414296875" r="4" fill="#2563eb"><title>Layer 3: overlap 0.674, miss 0.190</title></circle>
+<circle cx="374.2255536786787" cy="222.2265625" r="4" fill="#2563eb"><title>Layer 4: overlap 0.717, miss 0.116</title></circle>
+<circle cx="383.8056024774775" cy="219.548359375" r="4" fill="#2563eb"><title>Layer 5: overlap 0.737, miss 0.127</title></circle>
+<circle cx="380.8387293543543" cy="219.5112109375" r="4" fill="#2563eb"><title>Layer 6: overlap 0.731, miss 0.127</title></circle>
+<circle cx="314.2478415915916" cy="181.311953125" r="4" fill="#2563eb"><title>Layer 7: overlap 0.592, miss 0.286</title></circle>
+<circle cx="362.095533033033" cy="214.24796874999998" r="4" fill="#2563eb"><title>Layer 8: overlap 0.692, miss 0.149</title></circle>
+<circle cx="302.50140765765764" cy="182.0707421875" r="4" fill="#2563eb"><title>Layer 9: overlap 0.568, miss 0.283</title></circle>
+<circle cx="395.3265765765766" cy="231.71171875" r="4" fill="#2563eb"><title>Layer 10: overlap 0.761, miss 0.076</title></circle>
+<circle cx="393.8081831831832" cy="226.708984375" r="4" fill="#2563eb"><title>Layer 11: overlap 0.758, miss 0.097</title></circle>
+<circle cx="328.24652777777777" cy="193.45984375" r="4" fill="#2563eb"><title>Layer 12: overlap 0.621, miss 0.236</title></circle>
+<circle cx="343.66108295795794" cy="200.233046875" r="4" fill="#2563eb"><title>Layer 13: overlap 0.653, miss 0.207</title></circle>
+<circle cx="370.4680461711711" cy="216.8107421875" r="4" fill="#2563eb"><title>Layer 14: overlap 0.709, miss 0.138</title></circle>
+<circle cx="337.6625844594594" cy="203.2591796875" r="4" fill="#2563eb"><title>Layer 15: overlap 0.641, miss 0.195</title></circle>
+<circle cx="363.4989677177177" cy="217.47203125" r="4" fill="#2563eb"><title>Layer 16: overlap 0.695, miss 0.136</title></circle>
+<circle cx="328.6831362612612" cy="200.5955078125" r="4" fill="#2563eb"><title>Layer 17: overlap 0.622, miss 0.206</title></circle>
+<circle cx="353.31644144144144" cy="214.5658984375" r="4" fill="#2563eb"><title>Layer 18: overlap 0.674, miss 0.148</title></circle>
+<circle cx="336.9704861111111" cy="201.5974609375" r="4" fill="#2563eb"><title>Layer 19: overlap 0.640, miss 0.202</title></circle>
+<circle cx="330.99263325825825" cy="198.47453124999998" r="4" fill="#2563eb"><title>Layer 20: overlap 0.627, miss 0.215</title></circle>
+<circle cx="341.629832957958" cy="202.5155078125" r="4" fill="#2563eb"><title>Layer 21: overlap 0.649, miss 0.198</title></circle>
+<circle cx="360.3024117867868" cy="206.7537109375" r="4" fill="#2563eb"><title>Layer 22: overlap 0.688, miss 0.180</title></circle>
+<circle cx="363.0074605855856" cy="209.866328125" r="4" fill="#2563eb"><title>Layer 23: overlap 0.694, miss 0.167</title></circle>
+<circle cx="355.2669857357358" cy="205.234140625" r="4" fill="#2563eb"><title>Layer 24: overlap 0.678, miss 0.187</title></circle>
+<circle cx="368.45978791291293" cy="211.6439453125" r="4" fill="#2563eb"><title>Layer 25: overlap 0.705, miss 0.160</title></circle>
+<circle cx="349.5636261261261" cy="203.7316796875" r="4" fill="#2563eb"><title>Layer 26: overlap 0.666, miss 0.193</title></circle>
+<circle cx="344.9976539039039" cy="202.2110546875" r="4" fill="#2563eb"><title>Layer 27: overlap 0.656, miss 0.199</title></circle>
+<circle cx="366.4512950450451" cy="211.24328125" r="4" fill="#2563eb"><title>Layer 28: overlap 0.701, miss 0.161</title></circle>
+<circle cx="315.8255912162162" cy="186.6956640625" r="4" fill="#2563eb"><title>Layer 29: overlap 0.595, miss 0.264</title></circle>
+<circle cx="347.8514451951952" cy="204.941640625" r="4" fill="#2563eb"><title>Layer 30: overlap 0.662, miss 0.188</title></circle>
+<circle cx="332.2968280780781" cy="198.1341015625" r="4" fill="#2563eb"><title>Layer 31: overlap 0.630, miss 0.216</title></circle>
+<circle cx="331.3994463213213" cy="194.0189453125" r="4" fill="#2563eb"><title>Layer 32: overlap 0.628, miss 0.233</title></circle>
+<circle cx="318.9869557057057" cy="190.420703125" r="4" fill="#2563eb"><title>Layer 33: overlap 0.602, miss 0.248</title></circle>
+<circle cx="342.80311561561564" cy="200.425" r="4" fill="#2563eb"><title>Layer 34: overlap 0.652, miss 0.207</title></circle>
+<circle cx="399.2842060810811" cy="227.5331640625" r="4" fill="#2563eb"><title>Layer 35: overlap 0.769, miss 0.094</title></circle>
+</svg>
+<details><summary>Continuous replay windows at 2×K</summary>
+<table><tr><th>policy</th><th>start</th><th>stop</th><th>miss_rate</th><th>improvement_pp</th><th>gap_closed</th></tr><tr><td>lru-hisparse</td><td>0</td><td>100</td><td>0.1652</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>100</td><td>200</td><td>0.2208</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>200</td><td>300</td><td>0.1594</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>300</td><td>400</td><td>0.1793</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>400</td><td>500</td><td>0.1461</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>500</td><td>600</td><td>0.1771</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>600</td><td>700</td><td>0.1438</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>700</td><td>800</td><td>0.2454</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>800</td><td>900</td><td>0.1743</td><td>0.0000</td><td>0.0000</td></tr><tr><td>lru-hisparse</td><td>900</td><td>1000</td><td>0.1368</td><td>0.0000</td><td>0.0000</td></tr><tr><td>belady</td><td>0</td><td>100</td><td>0.1122</td><td>5.3081</td><td>1.0000</td></tr><tr><td>belady</td><td>100</td><td>200</td><td>0.1400</td><td>8.0855</td><td>1.0000</td></tr><tr><td>belady</td><td>200</td><td>300</td><td>0.0983</td><td>6.1048</td><td>1.0000</td></tr><tr><td>belady</td><td>300</td><td>400</td><td>0.1112</td><td>6.8113</td><td>1.0000</td></tr><tr><td>belady</td><td>400</td><td>500</td><td>0.0912</td><td>5.4885</td><td>1.0000</td></tr><tr><td>belady</td><td>500</td><td>600</td><td>0.1084</td><td>6.8637</td><td>1.0000</td></tr><tr><td>belady</td><td>600</td><td>700</td><td>0.0898</td><td>5.3974</td><td>1.0000</td></tr><tr><td>belady</td><td>700</td><td>800</td><td>0.1584</td><td>8.6961</td><td>1.0000</td></tr><tr><td>belady</td><td>800</td><td>900</td><td>0.1110</td><td>6.3271</td><td>1.0000</td></tr><tr><td>belady</td><td>900</td><td>1000</td><td>0.0815</td><td>5.5305</td><td>1.0000</td></tr><tr><td>lru-2</td><td>0</td><td>100</td><td>0.1622</td><td>0.3035</td><td>0.0572</td></tr><tr><td>lru-2</td><td>100</td><td>200</td><td>0.2123</td><td>0.8482</td><td>0.1049</td></tr><tr><td>lru-2</td><td>200</td><td>300</td><td>0.1532</td><td>0.6210</td><td>0.1017</td></tr><tr><td>lru-2</td><td>300</td><td>400</td><td>0.1692</td><td>1.0128</td><td>0.1487</td></tr><tr><td>lru-2</td><td>400</td><td>500</td><td>0.1434</td><td>0.2652</td><td>0.0483</td></tr><tr><td>lru-2</td><td>500</td><td>600</td><td>0.1740</td><td>0.3099</td><td>0.0452</td></tr><tr><td>lru-2</td><td>600</td><td>700</td><td>0.1420</td><td>0.1816</td><td>0.0336</td></tr><tr><td>lru-2</td><td>700</td><td>800</td><td>0.2361</td><td>0.9288</td><td>0.1068</td></tr><tr><td>lru-2</td><td>800</td><td>900</td><td>0.1727</td><td>0.1582</td><td>0.0250</td></tr><tr><td>lru-2</td><td>900</td><td>1000</td><td>0.1314</td><td>0.5371</td><td>0.0971</td></tr><tr><td>attention-recency</td><td>0</td><td>100</td><td>0.1577</td><td>0.7515</td><td>0.1416</td></tr><tr><td>attention-recency</td><td>100</td><td>200</td><td>0.2054</td><td>1.5473</td><td>0.1914</td></tr><tr><td>attention-recency</td><td>200</td><td>300</td><td>0.1469</td><td>1.2509</td><td>0.2049</td></tr><tr><td>attention-recency</td><td>300</td><td>400</td><td>0.1630</td><td>1.6282</td><td>0.2390</td></tr><tr><td>attention-recency</td><td>400</td><td>500</td><td>0.1369</td><td>0.9234</td><td>0.1682</td></tr><tr><td>attention-recency</td><td>500</td><td>600</td><td>0.1689</td><td>0.8133</td><td>0.1185</td></tr><tr><td>attention-recency</td><td>600</td><td>700</td><td>0.1348</td><td>0.9010</td><td>0.1669</td></tr><tr><td>attention-recency</td><td>700</td><td>800</td><td>0.2337</td><td>1.1714</td><td>0.1347</td></tr><tr><td>attention-recency</td><td>800</td><td>900</td><td>0.1649</td><td>0.9357</td><td>0.1479</td></tr><tr><td>attention-recency</td><td>900</td><td>1000</td><td>0.1278</td><td>0.9013</td><td>0.1630</td></tr></table>
+</details>
+<p>Access diagnostics: overlap excludes step zero; reuse gaps include only observed repeat accesses (first observations and unobserved future returns are excluded). Working sets use complete, nonoverlapping windows. Prefix/recent regions may overlap. Position statistics for page traces use page start positions. Bélády layer/window gaps are descriptive; the policy is optimized over the full trace.</p>
