@@ -62,7 +62,7 @@ class MyCache(Cache):                    # B) full control: manage the contents 
 - `PriorityCache` extras: `victim_priority(t, units)` to compute priorities at eviction time, `evicted(t, units)` to see what's evicted (ARC's ghost lists).
 - **Online policies must not look at `stream` beyond step t.** Only `belady` (`offline = True`) does.
 
-Built-in policies: `lru`, `lru-hisparse` (within a step, hits rank above new misses), `fifo`, `random`, `lfu` (counts kept after eviction, recency tie-break) and `belady`. They're all in [hisim/policies.py](hisim/policies.py). Teammate policies in `my_policies/`: LRU-K (`lru_k.py`), ARC and its variants (`arc.py`), and three-list policies (`tier3.py`); see [results/POLICY_SUMMARY.md](results/POLICY_SUMMARY.md).
+Built-in policies: `lru`, `lru-hisparse` (within a step, hits rank above new misses), `fifo`, `random`, `lfu` (counts kept after eviction, recency tie-break) and `belady`. They're all in [hisim/policies.py](hisim/policies.py). Teammate policies in `my_policies/`: `lru-2`, `lru-2-crp`, `lru-3-crp` (LRU-K) and `arc` (ARC, Megiddo & Modha 2003). ARC variants and three-list policies are on the `arc-all` branch.
 
 Ideas to try: frequency/recency mixes (LRFU, ARC, 2Q), decayed attention-score sums, and learned reuse prediction from recency, frequency, score and position.
 
@@ -78,7 +78,7 @@ From `python scripts/bench.py --suite all --all-policies` (full CSV in `results/
 - The ordering matches the paper on every trace: Bélády < LRU < Random < FIFO.
 - Qwen's selections are less reusable than GLM-5.1's, so absolute rates are higher.
 - Across the 7 traces, `lru-hisparse` is only slightly better than plain `lru`, and `lfu` is worse than LRU (gap closed −12%).
-- Best online policies so far (three 100k traces, 2×K): `arc-damped` 18.61% (gap closed +8.0%), `arc` 18.62% (+7.9%), `tier3-bonus` 18.63% (+7.7%). **ARC and three-list policies, with what we learned: [results/POLICY_SUMMARY.md](results/POLICY_SUMMARY.md).**
+- Best online policy so far (three 100k traces, 2×K): `arc` 18.62% vs. `lru-hisparse` 19.14% (gap closed +7.9%). ARC variants, three-list policies and a write-up of what we learned are on the `arc-all` branch (`results/POLICY_SUMMARY.md`).
 - The miss rate rises with context length: LRU 2×K goes from 10.9% at 16k to 22.6% at 128k.
 
 ## Traces

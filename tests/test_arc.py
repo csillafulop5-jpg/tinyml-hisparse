@@ -4,7 +4,6 @@ import importlib.util
 from pathlib import Path
 
 import numpy as np
-import pytest
 
 from hisim import make_policy, simulate, simulate_cache
 from hisim.synthetic import make_synthetic_trace
@@ -34,16 +33,11 @@ class CheckedARC(_Checks, arc.ARC):
     pass
 
 
-CHECKED_VARIANTS = [type(f"Checked{c.__name__}", (_Checks, c), {})
-                    for c in (arc.ARC, arc.ARCDamped, arc.ARCCRP, arc.ARCCRPDamped)]
-
-
-@pytest.mark.parametrize("cls", CHECKED_VARIANTS, ids=lambda c: c.__name__)
-def test_arc_bookkeeping_and_bounds(cls):
+def test_arc_bookkeeping_and_bounds():
     tr = make_synthetic_trace(steps=150, layers=2, k=64, prompt_len=2000, seed=3)
     for ratio in (1, 2, 4):
         cap = 64 * ratio
-        a = simulate(tr, cls(), cap).overall_miss_rate()
+        a = simulate(tr, CheckedARC(), cap).overall_miss_rate()
         b = simulate(tr, "belady", cap).overall_miss_rate()
         assert a >= b - 1e-12
 
@@ -72,17 +66,3 @@ def test_arc_scan_resistance():
     a, lru, bel = rate(CheckedARC()), rate(make_policy("lru")), rate(make_policy("belady"))
     assert bel <= a < lru, (a, lru, bel)
 
-
-def test_arc_crp_promotes_only_comebacks():
-    # token 0 is selected in back-to-back steps (stays in T1); token 1 drops out for a step
-    # and comes back while still cached (moves to T2)
-    stream = [np.array([0, 1]), np.array([0, 2]), np.array([0, 1])]
-    no_new = np.full(len(stream), -1)
-    crp, plain = CheckedARCCRP(), CheckedARC()
-    simulate_cache(crp, stream, no_new, 10, 4)
-    simulate_cache(plain, stream, no_new, 10, 4)
-    assert crp.where[0] == arc.T1 and crp.where[1] == arc.T2
-    assert plain.where[0] == arc.T2 and plain.where[1] == arc.T2
-
-
-CheckedARCCRP = CHECKED_VARIANTS[-2]
