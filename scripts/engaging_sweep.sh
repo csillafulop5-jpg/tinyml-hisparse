@@ -4,7 +4,8 @@
 #   bash scripts/engaging_sweep.sh main     # E1: paper comparison, 3 prompts at 100k
 #   bash scripts/engaging_sweep.sh length   # E2: context-length sweep 16k-128k, same prompt
 #   bash scripts/engaging_sweep.sh yarn     # E3: does YaRN explain the old Qwen3-1.7B jump?
-#   bash scripts/engaging_sweep.sh all      # everything (8 jobs)
+#   bash scripts/engaging_sweep.sh steps    # E4: the E1 prompts with 5,000 decode steps (STEPS=... to change)
+#   bash scripts/engaging_sweep.sh all      # E1-E3 (8 jobs); E4 only when asked for by name
 #
 # E1/E2 use Qwen3-4B-Thinking-2507: natively 256k context, so no YaRN is needed.
 # Download it once on the login node first (see docs/ENGAGING.md).
@@ -31,5 +32,12 @@ if [[ $WHICH == length || $WHICH == all ]]; then
 fi
 if [[ $WHICH == yarn || $WHICH == all ]]; then
   submit MODEL=Qwen/Qwen3-1.7B LEN=32000 YARN=on IDX=0
+fi
+if [[ $WHICH == steps ]]; then
+  # E4: same prompts as E1, more decode steps. At 100k on an L40S decoding takes ~0.16 s/step
+  # (prefill ~40 s), so 5,000 steps is ~13 min of decoding and fits the 2 h limit with room to
+  # spare up to ~20,000 steps. Disk: ~0.43 MB per step (5,000 steps ~ 2.2 GB per trace).
+  STEPS=${STEPS:-5000}
+  for IDX in 0 2 7; do submit MODEL=$M4 LEN=100000 YARN=off IDX=$IDX STEPS=$STEPS; done
 fi
 echo "done. watch with: squeue -u \$USER"

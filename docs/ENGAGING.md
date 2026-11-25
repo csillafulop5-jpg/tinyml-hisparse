@@ -94,6 +94,8 @@ Submit (one Slurm job per trace, each about 10–30 min on an L40S):
 bash scripts/engaging_sweep.sh main      # E1: 100k, LongBench-v2 examples 0, 2, 7          (3 jobs)
 bash scripts/engaging_sweep.sh length    # E2: example 0 at 16k / 32k / 64k / 128k           (4 jobs)
 bash scripts/engaging_sweep.sh yarn      # E3: old Qwen3-1.7B at 32k with YaRN forced on    (1 job)
+bash scripts/engaging_sweep.sh steps     # E4: E1's 3 prompts with 5,000 decode steps        (3 jobs)
+STEPS=2500 bash scripts/engaging_sweep.sh steps   # E4 with another step count
 ```
 
 | Exp | Question | Look at |
@@ -101,6 +103,11 @@ bash scripts/engaging_sweep.sh yarn      # E3: old Qwen3-1.7B at 32k with YaRN f
 | E1 | Do the paper's numbers hold on an open, natively long-context model? How much do they vary across prompts (translation / gov. multi-doc QA / code repo)? | "removes" columns vs the paper's 55% / 73%; spread across the 3 prompts |
 | E2 | How does locality change with context length, without YaRN confounding it? | Smooth trend 16k → 128k, or flat? |
 | E3 | Was the old 1.7B jump at 64k caused by YaRN? | 32k + YaRN near ~28% (YaRN) or near ~16% (length) at LRU 2× |
+| E4 | Do the policy rankings hold over a longer generation, with less cold-start effect? | `python scripts/bench.py --suite long`; compare with the 1,000-step numbers |
+
+E4 traces are named `..._100k_s5000_idx0.npz`. At 100k, decoding takes ~0.16 s per step and the files take ~0.43 MB per
+step (5,000 steps: ~13 min of decoding, ~2.2 GB per trace), so check `df -h ~` first. `bench.py --suite small` and
+`--suite all` skip `_s<STEPS>` traces, so they never mix with the 1,000-step averages; use `--suite long` for them.
 
 When the jobs finish:
 
