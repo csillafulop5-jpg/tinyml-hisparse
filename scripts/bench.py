@@ -29,6 +29,7 @@ import multiprocessing as mp
 import os
 import queue
 import re
+import shutil
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -81,17 +82,24 @@ def run_trace(path, policies, ratios, steps, layers, seed, policy_files, progres
                              overall_miss=res.overall_miss_rate(0, lay), steps=tr.num_steps,
                              layers=layers or "all"))
             if progress is not None:
-                progress.put(f"{p} @ {r:g}xK on {short}")
+                progress.put(f"{p} {r:g}xK {short}")
     return path, rows, time.time() - t0, tr.prompt_len
 
 
 class Status:
-    """One self-updating progress line on a terminal; plain lines when output is redirected."""
+    """Progress: one short line updated in place on a terminal (every second), plain lines
+    every 5 s when redirected. Example:
+        [####......] 45/112  1:30, ~5:32 left  arc 2xK 100k_idx0
+    """
+
+    EVERY = 1.0        # seconds between refreshes on a terminal
+    EVERY_FILE = 5.0   # when output is redirected to a file, print a line every 5 s instead
 
     def __init__(self, total, t0):
         self.total, self.done, self.t0, self.last = total, 0, t0, "starting..."
         self.tty = sys.stdout.isatty()
-        self.draw()
+        self.shown, self.shown_done = 0.0, -1
+        self.draw(force=True)
 
     @staticmethod
     def _clock(sec):
@@ -101,31 +109,35 @@ class Status:
     def line(self):
         el = time.time() - self.t0
         eta = self._clock(el / self.done * (self.total - self.done)) if self.done else "?"
-        n = int(20 * self.done / self.total)
-        return (f"[{'#' * n}{'.' * (20 - n)}] {self.done}/{self.total} runs  elapsed {self._clock(el)}  "
-                f"left ~{eta}  | last: {self.last}")
+        n = int(10 * self.done / self.total)
+        text = f"[{'#' * n}{'.' * (10 - n)}] {self.done}/{self.total}  {self._clock(el)}, ~{eta} left  {self.last}"
+        if self.tty:  # safety net for very narrow terminals: a wrapped line can't be redrawn in place
+            text = text[: shutil.get_terminal_size().columns - 1]
+        return text
 
-    def draw(self):
+    def draw(self, force=False):
+        if not force and time.time() - self.shown < (self.EVERY if self.tty else self.EVERY_FILE):
+            return
+        self.shown, self.shown_done = time.time(), self.done
         if self.tty:
             print("\r\033[K" + self.line(), end="", flush=True)
-
-    def tick(self, msg):
-        self.done, self.last = self.done + 1, msg
-        if self.tty:
-            self.draw()
         else:
             print(self.line(), flush=True)
 
-    def log(self, msg):  # a permanent line above the progress line
-        if self.tty:
-            print("\r\033[K" + msg, flush=True)
-        else:
-            print(msg, flush=True)
+    def tick(self, msg):
+        self.done, self.last = self.done + 1, msg
         self.draw()
+
+    def log(self, msg):  # a permanent line above the progress line
+        print(("\r\033[K" if self.tty else "") + msg, flush=True)
+        if self.tty:
+            self.draw(force=True)
 
     def finish(self):
         if self.tty:
             print("\r\033[K" + self.line(), flush=True)
+        elif self.shown_done != self.done:  # don't repeat a line that was just printed
+            print(self.line(), flush=True)
 
 
 def parse_layers(s, L):

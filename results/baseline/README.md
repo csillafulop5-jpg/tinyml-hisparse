@@ -16,6 +16,9 @@ python -m pytest tests/test_golden.py       # exact counts on synthetic traces (
 | `k1024_100k_traces.csv` | three 100k traces, all policies, 1/2/4×K, `--topk 1024` |
 | `k512_100k_traces.csv` | three 100k traces, all policies, 1/2/4×K, `--topk 512` |
 
+**Update (Nov 20):** the `arc` rows were re-recorded after ARC was rewritten as a full `Cache`
+(no one-step lag; 2×K improves, the other policies are unchanged). Everything else is from `e752393`.
+
 Amy's Nov 16 runs (`results/bench_small_20261116_102738.csv`, `..._k1024_...`, `..._k512_...`)
 and the Nov 14 full run match these files exactly.
 
@@ -34,7 +37,7 @@ per-step miss rate. Gap closed = (lru-hisparse − policy) / (lru-hisparse − b
 | `lru-2` | 33.00% | 18.71% | 14.22% | 11.60% | +6.5% |
 | `lru-2-crp` | 33.00% | 19.71% | 14.72% | 11.92% | -8.5% |
 | `lru-3-crp` | 33.00% | 19.88% | 14.99% | 12.25% | -11.0% |
-| `arc` | 33.00% | 18.69% | 13.98% | 11.31% | +6.8% |
+| `arc` | 33.00% | 18.62% | 13.98% | 11.34% | +7.9% |
 | `belady` | 33.00% | 12.49% | 8.68% | 6.76% | +100.0% |
 
 ### K = 2048, 2×K, every trace
@@ -49,7 +52,7 @@ per-step miss rate. Gap closed = (lru-hisparse − policy) / (lru-hisparse − b
 | `lru-2` | 20.66% | 18.50% | 16.96% | 10.54% | 16.37% | 18.45% | 21.93% |
 | `lru-2-crp` | 21.60% | 19.55% | 17.98% | 11.45% | 17.27% | 19.45% | 22.85% |
 | `lru-3-crp` | 21.71% | 19.80% | 18.12% | 11.58% | 17.24% | 19.48% | 22.89% |
-| `arc` | 20.64% | 18.42% | 17.03% | 10.70% | 16.50% | 18.52% | 21.93% |
+| `arc` | 20.55% | 18.36% | 16.95% | 10.68% | 16.41% | 18.46% | 21.84% |
 | `belady` | 13.95% | 12.51% | 11.02% | 6.12% | 10.34% | 12.07% | 15.03% |
 
 ### Smaller Top-K (`--topk`), average of the three 100k traces, 2×K
@@ -64,5 +67,5 @@ per-step miss rate. Gap closed = (lru-hisparse − policy) / (lru-hisparse − b
 | `lru-2` | 13.27% | 16.43% | 18.71% |
 | `lru-2-crp` | 14.00% | 17.30% | 19.71% |
 | `lru-3-crp` | 14.04% | 17.41% | 19.88% |
-| `arc` | 13.25% | 16.38% | 18.69% |
+| `arc` | 13.17% | 16.30% | 18.62% |
 | `belady` | 9.42% | 11.40% | 12.49% |
