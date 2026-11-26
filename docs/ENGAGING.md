@@ -113,8 +113,11 @@ This prints one row per trace next to the paper's numbers. "LRU removes" and "Be
 ## Ordered LongBench-v2 batches
 
 From the project checkout on Engaging, finish the virtual environment setup above
-and cache Qwen3-4B-Thinking-2507 and the LongBench-v2 training split. Build the
-order once in a CPU allocation. A 32 GB allocation worked for dataset preparation.
+and cache Qwen3-4B-Thinking-2507 and the LongBench-v2 training split. The checkout
+includes the shared `longbench_100k_order.tsv`, the full three-domain index
+list, and the `long` shortlist. Teammates can use the checked-in order directly.
+To build a different order, use a CPU allocation. A 32 GB allocation worked
+for dataset preparation.
 
 ```bash
 module load miniforge/26.7.2-0
@@ -123,16 +126,16 @@ mkdir -p logs traces results
 python -c 'from huggingface_hub import snapshot_download; snapshot_download("Qwen/Qwen3-4B-Thinking-2507")'
 python scripts/list_longbench_indices.py > longbench_indices.tsv
 python scripts/inventory_longbench.py
-python scripts/order_longbench_prompts.py --seed 0
+python scripts/order_longbench_prompts.py --seed 0 --out longbench_100k_custom_order.tsv
 ```
 
 Run the inventory where the existing traces are stored if those traces should
 come first in the order. The inventory applies the collector's 90,000-token
 minimum for the 100k target. The ordering script puts completed prompts first,
-then shuffles the remaining eligible prompts per domain. **Share that exact
-`longbench_100k_order.tsv` with teammates** and put it in each checkout's root.
-Generating it separately with a different set of completed traces can change
-which rows an offset selects.
+then shuffles the remaining eligible prompts per domain. **Use the same order
+file for all teammates' assignments.** Generating a new order with a different
+set of completed traces can change which rows an offset selects. To use a
+custom order, set `MANIFEST` to its path before invoking the sweep or `sbatch`.
 
 From the project root, preview the assignment and then submit it:
 

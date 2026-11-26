@@ -1,0 +1,153 @@
+index	_id	domain	sub_domain	length	raw_tokens	tokens_32k	eligible_32k	tokens_64k	eligible_64k	tokens_100k	eligible_100k	completed_100k_k2048	domain_rank	order_seed
+260	66fb75adbb02136c067c7d73	Code Repository Understanding	Code repo QA	long	3624602	31945	1	63946	1	99946	1	1	1	0
+371	66f3e318821e116aacb2f9d1	Code Repository Understanding	Code repo QA	long	3328317	31946	1	63946	1	99946	1	1	2	0
+368	66fb77e7bb02136c067c7db1	Code Repository Understanding	Code repo QA	long	3417499	31945	1	63944	1	99946	1	1	3	0
+350	66fa6702bb02136c067c6abb	Code Repository Understanding	Code repo QA	long	1307400	31946	1	63946	1	99946	1	1	4	0
+10	66ec56dd821e116aacb1cd0e	Code Repository Understanding	Code repo QA	long	1128808	31946	1	63946	1	99946	1	1	5	0
+369	66fa5fbcbb02136c067c6959	Code Repository Understanding	Code repo QA	long	3417595	31946	1	63947	1	99946	1	1	6	0
+262	6708ae87bb02136c067d1847	Code Repository Understanding	Code repo QA	long	644472	31946	1	63946	1	99946	1	1	7	0
+58	66f1dac1821e116aacb27df1	Code Repository Understanding	Code repo QA	long	384461	31946	1	63946	1	99946	1	1	8	0
+124	66fa2734bb02136c067c627a	Code Repository Understanding	Code repo QA	long	441570	31946	1	63946	1	99945	1	1	9	0
+251	66fa1e4cbb02136c067c5edf	Code Repository Understanding	Code repo QA	long	1205208	31946	1	63946	1	99946	1	1	10	0
+159	66ed5be2821e116aacb1fb57	Code Repository Understanding	Code repo QA	long	400295	31946	1	63946	1	99946	1	1	11	0
+193	66faa0f5bb02136c067c722c	Code Repository Understanding	Code repo QA	long	801323	31946	1	63946	1	99946	1	1	12	0
+143	66f3df1e821e116aacb2f7be	Code Repository Understanding	Code repo QA	long	4163919	31946	1	63946	1	99946	1	1	13	0
+372	66fa1b54bb02136c067c5df7	Code Repository Understanding	Code repo QA	long	1798237	31946	1	63946	1	99946	1	1	14	0
+191	66f2cb0f821e116aacb2ba6d	Code Repository Understanding	Code repo QA	long	565647	31946	1	63946	1	99946	1	1	15	0
+357	6707f349bb02136c067d13b9	Code Repository Understanding	Code repo QA	long	1788799	31946	1	63946	1	99946	1	1	16	0
+222	670cb73fbb02136c067d2502	Code Repository Understanding	Code repo QA	long	1908810	31946	1	63945	1	99947	1	1	17	0
+35	66fa3843bb02136c067c655d	Code Repository Understanding	Code repo QA	long	1165898	31946	1	63946	1	99946	1	1	18	0
+348	66fa69a4bb02136c067c6b75	Code Repository Understanding	Code repo QA	long	1107482	31946	1	63946	1	99946	1	1	19	0
+263	66f3fd3a821e116aacb30533	Code Repository Understanding	Code repo QA	long	2763910	31946	1	63946	1	99946	1	1	20	0
+123	66ebd3ba5a08c7b9b35e0446	Code Repository Understanding	Code repo QA	medium	117916	31946	1	63946	1	99946	1	0	21	0
+434	66ec3644821e116aacb1c312	Code Repository Understanding	Code repo QA	short	93971	31946	1	63946	1	93981	1	0	22	0
+427	6700eb6ebb02136c067cb152	Code Repository Understanding	Code repo QA	long	1876056	31946	1	63946	1	99946	1	0	23	0
+7	66fa208bbb02136c067c5fc1	Code Repository Understanding	Code repo QA	long	783633	31946	1	63945	1	99946	1	0	24	0
+462	66f908e3bb02136c067c4992	Code Repository Understanding	Code repo QA	medium	417644	31946	1	63946	1	99946	1	0	25	0
+321	66fa7269bb02136c067c6c73	Code Repository Understanding	Code repo QA	medium	159670	31946	1	63946	1	99946	1	0	26	0
+419	66f2e874821e116aacb2c0af	Code Repository Understanding	Code repo QA	medium	177502	31946	1	63946	1	99946	1	0	27	0
+403	66f3c219821e116aacb2eb4e	Code Repository Understanding	Code repo QA	medium	116381	31946	1	63945	1	99945	1	0	28	0
+404	66f3cb88821e116aacb2eeb9	Code Repository Understanding	Code repo QA	medium	98161	31946	1	63946	1	98171	1	0	29	0
+453	66f40c5e821e116aacb30ad2	Code Repository Understanding	Code repo QA	long	3568205	31946	1	63946	1	99946	1	0	30	0
+455	66f51ab2821e116aacb325fb	Code Repository Understanding	Code repo QA	long	353287	31946	1	63946	1	99945	1	0	31	0
+486	66fa36c9bb02136c067c6517	Code Repository Understanding	Code repo QA	long	1648724	31946	1	63946	1	99946	1	0	32	0
+442	66fa788abb02136c067c6d75	Code Repository Understanding	Code repo QA	medium	254264	31946	1	63946	1	99946	1	0	33	0
+382	66fa700bbb02136c067c6c06	Code Repository Understanding	Code repo QA	medium	100300	31945	1	63945	1	99946	1	0	34	0
+322	66ece545821e116aacb1dd77	Code Repository Understanding	Code repo QA	short	220960	31946	1	63946	1	99946	1	0	35	0
+471	66ebdd1c5a08c7b9b35e113b	Code Repository Understanding	Code repo QA	long	2092524	31946	1	63946	1	99946	1	0	36	0
+447	66fcf80dbb02136c067c928e	Code Repository Understanding	Code repo QA	long	845260	31946	1	63946	1	99946	1	0	37	0
+415	66f57379821e116aacb33b7a	Code Repository Understanding	Code repo QA	long	3267927	31946	1	63946	1	99946	1	0	38	0
+140	66fa542bbb02136c067c686d	Code Repository Understanding	Code repo QA	medium	281426	31946	1	63946	1	99946	1	0	39	0
+254	66f39ac5821e116aacb2da81	Code Repository Understanding	Code repo QA	short	94632	31946	1	63946	1	94642	1	0	40	0
+407	67066b87bb02136c067cfaa3	Code Repository Understanding	Code repo QA	long	1167012	31946	1	63946	1	99946	1	0	41	0
+384	66fcfa1cbb02136c067c932e	Long In-context Learning	New language translation	long	284125	31946	1	63946	1	99946	1	1	1	0
+390	66f2982b821e116aacb29c66	Long In-context Learning	New language translation	long	1148230	31946	1	63946	1	99947	1	1	2	0
+376	67041f08bb02136c067cdb52	Long In-context Learning	User guide QA	long	241239	31946	1	63946	1	99946	1	1	3	0
+129	66fcfd6fbb02136c067c9454	Long In-context Learning	New language translation	long	284084	31946	1	63946	1	99946	1	1	4	0
+74	66f2a255821e116aacb2a20b	Long In-context Learning	New language translation	long	1148271	31946	1	63946	1	99946	1	1	5	0
+328	66f2a14b821e116aacb2a128	Long In-context Learning	New language translation	long	1148373	31946	1	63946	1	99946	1	1	6	0
+108	66f2b546821e116aacb2b152	Long In-context Learning	New language translation	long	255178	31946	1	63946	1	99946	1	1	7	0
+131	66f299b3821e116aacb29cfa	Long In-context Learning	New language translation	long	1148217	31946	1	63946	1	99946	1	1	8	0
+142	670765abbb02136c067d06b4	Long In-context Learning	New language translation	long	811974	31946	1	63946	1	99946	1	1	9	0
+279	6707b84cbb02136c067d10a5	Long In-context Learning	User guide QA	long	246213	31946	1	63946	1	99946	1	1	10	0
+46	66faafd9bb02136c067c74a8	Long In-context Learning	User guide QA	long	681260	31946	1	63946	1	99946	1	1	11	0
+205	66f1ae08821e116aacb27c9c	Long In-context Learning	User guide QA	long	396885	31946	1	63945	1	99946	1	1	12	0
+84	66f40501821e116aacb307e8	Long In-context Learning	New language translation	long	319577	31946	1	63946	1	99946	1	1	13	0
+157	66f3fb96821e116aacb3043f	Long In-context Learning	New language translation	long	1148426	31946	1	63946	1	99946	1	1	14	0
+65	66f2a4e3821e116aacb2a49b	Long In-context Learning	New language translation	long	1148370	31946	1	63946	1	99946	1	1	15	0
+151	66fcf725bb02136c067c924a	Long In-context Learning	New language translation	long	284095	31946	1	63946	1	99946	1	1	16	0
+297	66f52f0f821e116aacb32ddb	Long In-context Learning	User guide QA	long	314256	31946	1	63946	1	99946	1	1	17	0
+33	66f40e44821e116aacb30b45	Long In-context Learning	User guide QA	long	1474370	31946	1	63947	1	99946	1	1	18	0
+184	66fcfb1cbb02136c067c938b	Long In-context Learning	New language translation	long	284107	31946	1	63946	1	99946	1	1	19	0
+53	66fcf8dfbb02136c067c92cc	Long In-context Learning	New language translation	long	284071	31946	1	63946	1	99946	1	1	20	0
+290	66ec1054821e116aacb19f1a	Long In-context Learning	User guide QA	medium	158523	31946	1	63946	1	99946	1	0	21	0
+178	66f3f1a5821e116aacb2fdc7	Long In-context Learning	New language translation	medium	392784	31946	1	63946	1	99946	1	0	22	0
+23	67286634bb02136c067d91f0	Long In-context Learning	Many-shot learning	medium	157223	31946	1	63946	1	99946	1	0	23	0
+155	66ec4e43821e116aacb1cb54	Long In-context Learning	User guide QA	medium	127005	31946	1	63946	1	99946	1	0	24	0
+29	6725d977bb02136c067d8373	Long In-context Learning	Many-shot learning	medium	128990	31946	1	63946	1	99946	1	0	25	0
+497	6725db46bb02136c067d84b4	Long In-context Learning	Many-shot learning	medium	91365	31946	1	63946	1	91375	1	0	26	0
+311	66ed1734821e116aacb1ead5	Long In-context Learning	User guide QA	medium	104298	31946	1	63946	1	99946	1	0	27	0
+392	66fcfbbcbb02136c067c93d3	Long In-context Learning	New language translation	long	284120	31946	1	63946	1	99946	1	0	28	0
+485	66f4eff3821e116aacb31bc8	Long In-context Learning	User guide QA	long	181843	31946	1	63946	1	99946	1	0	29	0
+359	6725dda1bb02136c067d8654	Long In-context Learning	Many-shot learning	medium	128988	31946	1	63946	1	99946	1	0	30	0
+0	66fcffd9bb02136c067c94c5	Long In-context Learning	New language translation	long	284109	31946	1	63945	1	99946	1	0	31	0
+391	6725dd39bb02136c067d861b	Long In-context Learning	Many-shot learning	medium	98053	31946	1	63947	1	98063	1	0	32	0
+231	6725d7a9bb02136c067d822d	Long In-context Learning	Many-shot learning	medium	157258	31946	1	63946	1	99946	1	0	33	0
+342	6725d8dbbb02136c067d8309	Long In-context Learning	Many-shot learning	medium	157298	31946	1	63946	1	99946	1	0	34	0
+340	6725dabfbb02136c067d8450	Long In-context Learning	Many-shot learning	medium	91377	31946	1	63946	1	91387	1	0	35	0
+219	67286533bb02136c067d919f	Long In-context Learning	Many-shot learning	medium	97952	31946	1	63946	1	97962	1	0	36	0
+374	66f2d224821e116aacb2bb8a	Long In-context Learning	User guide QA	medium	158555	31946	1	63946	1	99946	1	0	37	0
+185	66fad00bbb02136c067c76ce	Long In-context Learning	User guide QA	medium	128719	31946	1	63946	1	99946	1	0	38	0
+102	66f2a80d821e116aacb2a760	Long In-context Learning	New language translation	medium	392835	31946	1	63946	1	99946	1	0	39	0
+11	6725dc28bb02136c067d8555	Long In-context Learning	Many-shot learning	medium	97761	31946	1	63946	1	97771	1	0	40	0
+276	66f2616e821e116aacb28e0c	Long In-context Learning	User guide QA	medium	131725	31946	1	63946	1	99946	1	0	41	0
+475	67286795bb02136c067d92ab	Long In-context Learning	Many-shot learning	medium	91378	31946	1	63946	1	91388	1	0	42	0
+42	67286698bb02136c067d9223	Long In-context Learning	Many-shot learning	medium	157388	31946	1	63946	1	99946	1	0	43	0
+104	6725d898bb02136c067d82d6	Long In-context Learning	Many-shot learning	medium	157226	31946	1	63946	1	99946	1	0	44	0
+418	6725dc6abb02136c067d8586	Long In-context Learning	Many-shot learning	medium	98048	31946	1	63946	1	98058	1	0	45	0
+496	66fcf53fbb02136c067c91e7	Long In-context Learning	New language translation	long	284079	31946	1	63946	1	99946	1	0	46	0
+121	6725da56bb02136c067d841b	Long In-context Learning	Many-shot learning	medium	129016	31946	1	63946	1	99946	1	0	47	0
+167	66ec48f2821e116aacb1ca3f	Long In-context Learning	User guide QA	medium	147267	31946	1	63946	1	99946	1	0	48	0
+314	66ec5e39821e116aacb1cee1	Long In-context Learning	User guide QA	medium	154257	31946	1	63946	1	99946	1	0	49	0
+473	66ed23ce821e116aacb1ee84	Long In-context Learning	User guide QA	medium	119447	31946	1	63946	1	99946	1	0	50	0
+14	66ec3fa7821e116aacb1c75d	Long In-context Learning	User guide QA	medium	181682	31946	1	63946	1	99946	1	0	51	0
+355	6725dcb2bb02136c067d85b7	Long In-context Learning	Many-shot learning	medium	98130	31946	1	63946	1	98140	1	0	52	0
+430	66f2d553821e116aacb2bc8f	Long In-context Learning	User guide QA	medium	150690	31946	1	63947	1	99946	1	0	53	0
+173	6725db01bb02136c067d847f	Long In-context Learning	Many-shot learning	medium	91362	31946	1	63946	1	91372	1	0	54	0
+267	6725dbd1bb02136c067d8522	Long In-context Learning	Many-shot learning	medium	91395	31946	1	63946	1	91405	1	0	55	0
+460	66fcfc9fbb02136c067c9411	Long In-context Learning	New language translation	long	284079	31946	1	63946	1	99946	1	0	56	0
+89	66ec2df6821e116aacb1bb7b	Long In-context Learning	User guide QA	medium	102740	31946	1	63946	1	99946	1	0	57	0
+234	6725db8bbb02136c067d84eb	Long In-context Learning	Many-shot learning	medium	91369	31946	1	63946	1	91379	1	0	58	0
+395	66f28794821e116aacb298ee	Long In-context Learning	User guide QA	long	1108180	31946	1	63945	1	99946	1	0	59	0
+253	66efd10f821e116aacb2437c	Long In-context Learning	User guide QA	medium	143391	31946	1	63946	1	99946	1	0	60	0
+71	6725d92bbb02136c067d833c	Long In-context Learning	Many-shot learning	medium	129006	31946	1	63946	1	99946	1	0	61	0
+383	66f55ddb821e116aacb33761	Long In-context Learning	User guide QA	medium	92632	31946	1	63946	1	92642	1	0	62	0
+389	66f4f87b821e116aacb31d62	Long In-context Learning	User guide QA	medium	127663	31946	1	63946	1	99946	1	0	63	0
+258	672864b4bb02136c067d916c	Long In-context Learning	Many-shot learning	medium	97922	31946	1	63946	1	97932	1	0	64	0
+432	66fb6527bb02136c067c7b4f	Multi-Document QA	Legal	long	198205	31946	1	63946	1	99946	1	1	1	0
+410	66f24538821e116aacb2865e	Multi-Document QA	Academic	long	347086	31946	1	63946	1	99946	1	1	2	0
+16	66f8c9febb02136c067c4511	Multi-Document QA	Governmental	long	234569	31946	1	63946	1	99946	1	1	3	0
+405	66f3c5f2821e116aacb2eccf	Multi-Document QA	Governmental	long	960635	31946	1	63946	1	99946	1	1	4	0
+19	66f3f46f821e116aacb2ff5d	Multi-Document QA	Governmental	long	271118	31946	1	63946	1	99946	1	1	5	0
+76	66f2adaf821e116aacb2aca9	Multi-Document QA	Academic	long	213679	31946	1	63946	1	99946	1	1	6	0
+28	66f40b9c821e116aacb30a99	Multi-Document QA	Financial	long	473135	31946	1	63946	1	99946	1	1	7	0
+227	6704fe26bb02136c067ce670	Multi-Document QA	Governmental	long	358114	31946	1	63946	1	99946	1	1	8	0
+331	66f43414821e116aacb310a1	Multi-Document QA	Financial	long	429422	31946	1	63946	1	99946	1	1	9	0
+18	66f61d7dbb02136c067c1802	Multi-Document QA	Financial	long	277198	31946	1	63946	1	99946	1	1	10	0
+111	66fa0d88bb02136c067c5a8a	Multi-Document QA	Financial	long	214610	31946	1	63946	1	99946	1	1	11	0
+283	66ed3960821e116aacb1f616	Multi-Document QA	Academic	long	575127	31946	1	63945	1	99946	1	1	12	0
+417	66f3f947821e116aacb3029b	Multi-Document QA	Financial	long	234195	31946	1	63946	1	99946	1	1	13	0
+240	66f97dc3bb02136c067c56c8	Multi-Document QA	Legal	long	238908	31946	1	63946	1	99946	1	1	14	0
+168	66f00f1a821e116aacb252cf	Multi-Document QA	Academic	long	397943	31946	1	63946	1	99946	1	1	15	0
+394	66f11349821e116aacb269e0	Multi-Document QA	Academic	long	381037	31946	1	63946	1	99946	1	1	16	0
+223	66fa190bbb02136c067c5d32	Multi-Document QA	Financial	long	244106	31946	1	63946	1	99945	1	1	17	0
+351	66f5605a821e116aacb3381f	Multi-Document QA	Governmental	long	247874	31946	1	63946	1	99946	1	1	18	0
+423	66f3e604821e116aacb2fadf	Multi-Document QA	Academic	long	651778	31946	1	63946	1	99946	1	1	19	0
+120	66f55828821e116aacb3363e	Multi-Document QA	Governmental	long	311019	31946	1	63946	1	99946	1	1	20	0
+37	66f167c3821e116aacb274f4	Multi-Document QA	Academic	medium	210947	31946	1	63946	1	99946	1	0	21	0
+180	66f28ede821e116aacb29a27	Multi-Document QA	Academic	medium	148224	31946	1	63947	1	99946	1	0	22	0
+330	6704e10fbb02136c067ce1a0	Multi-Document QA	Governmental	medium	135924	31946	1	63946	1	99946	1	0	23	0
+99	66f016e6821e116aacb25497	Multi-Document QA	Legal	medium	115484	31946	1	63946	1	99946	1	0	24	0
+413	66fa415cbb02136c067c671c	Multi-Document QA	Governmental	medium	139129	31946	1	63946	1	99946	1	0	25	0
+429	67009bd8bb02136c067caba9	Multi-Document QA	Multi-news	medium	182064	31946	1	63946	1	99946	1	0	26	0
+502	66f2a7a9821e116aacb2a721	Multi-Document QA	Academic	medium	97282	31946	1	63946	1	97292	1	0	27	0
+299	66f947abbb02136c067c4ea6	Multi-Document QA	Governmental	medium	157771	31946	1	63946	1	99945	1	0	28	0
+361	66fb8633bb02136c067c800b	Multi-Document QA	Multi-news	medium	235303	31946	1	63946	1	99946	1	0	29	0
+501	66f7c780bb02136c067c35e8	Multi-Document QA	Financial	long	225649	31946	1	63946	1	99946	1	0	30	0
+130	66ed4274821e116aacb1f8f1	Multi-Document QA	Academic	medium	111979	31946	1	63946	1	99946	1	0	31	0
+2	66f94f9ebb02136c067c4fde	Multi-Document QA	Governmental	long	521524	31946	1	63946	1	99946	1	0	32	0
+344	66f535c5821e116aacb33168	Multi-Document QA	Governmental	medium	134580	31946	1	63946	1	99946	1	0	33	0
+438	66ec17e4821e116aacb1a6a7	Multi-Document QA	Financial	long	1740798	31946	1	63946	1	99946	1	0	34	0
+381	6707b3cabb02136c067d1021	Multi-Document QA	Governmental	medium	164400	31946	1	63946	1	99946	1	0	35	0
+93	66f2cacb821e116aacb2ba50	Multi-Document QA	Academic	medium	204321	31946	1	63946	1	99946	1	0	36	0
+493	66f3c081821e116aacb2e9fa	Multi-Document QA	Governmental	medium	240659	31946	1	63946	1	99946	1	0	37	0
+34	66f50109821e116aacb31f16	Multi-Document QA	Governmental	medium	239468	31946	1	63946	1	99945	1	0	38	0
+280	66f26c5f821e116aacb2907c	Multi-Document QA	Financial	medium	114296	31946	1	63946	1	99946	1	0	39	0
+135	66f53ab2821e116aacb33299	Multi-Document QA	Financial	medium	135783	31946	1	63946	1	99946	1	0	40	0
+94	66f2c44e821e116aacb2b826	Multi-Document QA	Academic	medium	135805	31946	1	63946	1	99946	1	0	41	0
+158	66f41108821e116aacb30c41	Multi-Document QA	Financial	medium	177910	31946	1	63946	1	99946	1	0	42	0
+101	66f3dd59821e116aacb2f6ba	Multi-Document QA	Governmental	medium	221038	31946	1	63946	1	99946	1	0	43	0
+446	66f3cca6821e116aacb2ef7c	Multi-Document QA	Governmental	medium	103340	31946	1	63946	1	99946	1	0	44	0
+69	66f3e58c821e116aacb2fabc	Multi-Document QA	Governmental	medium	174594	31946	1	63946	1	99946	1	0	45	0
+114	66eb873c5a08c7b9b35dd849	Multi-Document QA	Legal	medium	114159	31946	1	63946	1	99946	1	0	46	0
+481	670646aebb02136c067cf85a	Multi-Document QA	Multi-news	medium	113599	31946	1	63946	1	99946	1	0	47	0
