@@ -60,7 +60,10 @@ PRE_STEP = {"LeCar": lambda e, t, sel, hit: e._learn(t, sel[~hit])}
 class LeCarAll(PriorityCache):
     learning_rate = 0.45
     log_discount_base = np.log(0.005)
-    experts = None  # None = every online registered policy; or a list of names
+    # The 10 online policies that existed when lecar-all was written. Fixed, so adding a
+    # policy file doesn't change lecar-all's results. None = every online registered policy.
+    experts = ("LeCar", "arc", "fifo", "lfu", "lru", "lru-2", "lru-2-crp", "lru-3-crp",
+               "lru-hisparse", "random")
     mean_regret = False
     blame_all = False
     required = ("LeCar",)
@@ -207,8 +210,6 @@ class LeCarAllV2NoAttn(LeCarAll):
     (best of 2, 10, 50, 200, 1000 on 6 layers of the idx0 trace at 2xK).
     Experts: the policies that don't use attention scores. (This was lecar-all-v2 before
     the attention experts were added.)"""
-    experts = ("LeCar", "arc", "fifo", "lfu", "lru", "lru-2", "lru-2-crp", "lru-3-crp",
-               "lru-hisparse", "random")
     learning_rate = 10.0
     mean_regret = True
     blame_all = True
@@ -218,7 +219,7 @@ class LeCarAllV2NoAttn(LeCarAll):
 class LeCarAllV2(LeCarAllV2NoAttn):
     """lecar-all-v2-noattn plus the attention-score policies (attention-aware,
     attention-recency) as experts. Needs a trace recorded with --record-scores."""
-    experts = tuple(sorted(LeCarAllV2NoAttn.experts + ("attention-aware", "attention-recency")))  # same order as before (affects the draws)
+    experts = tuple(sorted(LeCarAll.experts + ("attention-aware", "attention-recency")))  # same order as before (affects the draws)
     needs_scores = True
 
 
