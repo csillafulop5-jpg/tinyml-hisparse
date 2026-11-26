@@ -110,6 +110,51 @@ python scripts/summarize.py results/engaging.csv
 
 This prints one row per trace next to the paper's numbers. "LRU removes" and "Bel removes" are the fraction of the 1×K misses each policy eliminates at 2×K. That normalization is the fairest comparison across models; absolute miss rates depend on the model's attention.
 
+## Ordered LongBench-v2 batches
+
+From the project checkout on Engaging, finish the virtual environment setup above
+and cache Qwen3-4B-Thinking-2507 and the LongBench-v2 training split. Build the
+order once in a CPU allocation. A 32 GB allocation worked for dataset preparation.
+
+```bash
+module load miniforge/26.7.2-0
+source .venv/bin/activate
+mkdir -p logs traces results
+python -c 'from huggingface_hub import snapshot_download; snapshot_download("Qwen/Qwen3-4B-Thinking-2507")'
+python scripts/list_longbench_indices.py > longbench_indices.tsv
+python scripts/inventory_longbench.py
+python scripts/order_longbench_prompts.py --seed 0
+```
+
+Run the inventory where the existing traces are stored if those traces should
+come first in the order. The inventory applies the collector's 90,000-token
+minimum for the 100k target. The ordering script puts completed prompts first,
+then shuffles the remaining eligible prompts per domain. **Share that exact
+`longbench_100k_order.tsv` with teammates** and put it in each checkout's root.
+Generating it separately with a different set of completed traces can change
+which rows an offset selects.
+
+From the project root, preview the assignment and then submit it:
+
+```bash
+MANIFEST=longbench_100k_order.tsv bash scripts/engaging_sweep.sh longbench 5 code --offset=20 --dry-run
+sbatch --gres=gpu:l40s:1 --cpus-per-task=4 --mem=64G --time=06:00:00 \
+  scripts/engaging_collect.sbatch longbench 5 code --offset=20
+```
+
+The example selects code prompts at positions 21–25. Domain aliases are
+`icl`, `code`, and `multidoc`. The count and offset apply separately to each
+domain listed. Give teammates disjoint position ranges for the same collection
+settings. Each submission uses one GPU and runs its prompts sequentially.
+Matching completed files in that checkout's `traces/` are skipped. The log is
+`logs/hisparse-trace-<JOB_ID>.out`. The default configuration is a 100k prompt
+target, K=2048, and 1,000 decode steps with native RoPE.
+
+For several K or generation-length settings in one job, edit `GRID_K` and
+`GRID_STEPS` in the batch script, then replace `longbench` with
+`longbench-grid` after the script filename. The wall-time limit applies to the
+entire batch. Benchmark saved traces on CPU to vary cache capacity.
+
 ## 4. Copy traces back (Mac)
 
 ```bash
