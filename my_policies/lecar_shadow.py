@@ -145,3 +145,8 @@ TOP = AR + ("LeCar", "arc", "lru-2")
 variant("lecar-vote", TOP, mode="approval", eta=20.0, gamma=0.99)
 variant("lecar-vote-equal", TOP, mode="approval", eta=0.0)       # one expert, one vote
 variant("lecar-vote-rank", TOP, mode="vote", eta=20.0, gamma=0.99)  # rank-sum vote
+
+# Same, but one attention-recency (its best setting) next to the other families.
+TOP1 = ("ar-a50-d99-t100", "LeCar", "arc", "lru-2")
+variant("lecar-vote-1ar", TOP1, mode="approval", eta=20.0, gamma=0.99)
+variant("lecar-vote-rank-1ar", TOP1, mode="vote", eta=20.0, gamma=0.99)
