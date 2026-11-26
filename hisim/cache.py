@@ -99,7 +99,7 @@ class PriorityCache(Cache):
     The generated unit is written into the cache if there is (or can be made) room.
 
     Subclasses implement ``update`` (and optionally ``reset`` / ``victim_priority`` /
-    ``evicted``)."""
+    ``select_victims`` / ``evicted``)."""
 
     def reset(self, n_units, stream, new_units, scores):
         """Subclasses that override this must call ``super().reset(...)`` (creates self.prio)."""
@@ -109,6 +109,13 @@ class PriorityCache(Cache):
     def victim_priority(self, t: int, units: np.ndarray) -> np.ndarray:
         """Priorities of eviction candidates (lower = evicted first)."""
         return self.prio[units]
+
+    def select_victims(self, t: int, units: np.ndarray, count: int) -> np.ndarray:
+        """Return ``count`` distinct indices into the eligible units."""
+        priorities = self.victim_priority(t, units)
+        if count == len(units):
+            return np.arange(count)
+        return np.argpartition(priorities, count - 1)[:count]
 
     def evicted(self, t: int, units: np.ndarray) -> None:
         """Optional: told which units are about to be evicted at step t (before ``update``)."""
@@ -141,9 +148,8 @@ class PriorityCache(Cache):
                 else:
                     raise ValueError(f"step {t}: capacity {self.capacity} too small")
             if n_evict:
-                pr = self.victim_priority(t, self.slots[cand])
-                victims = cand[np.argpartition(pr, n_evict - 1)[:n_evict]] if n_evict < len(cand) else cand
-                units = self.slots[victims]
+                candidates = self.slots[cand]
+                units = candidates[self.select_victims(t, candidates, n_evict)]
                 self.evicted(t, units)
                 self.evict(units)
 
