@@ -4,7 +4,9 @@ Same framework as LeCar (my_policies/lecar.py), generalised from 2 experts (LRU,
 
   * Each online registered policy (LeCar included, Bélády excluded) runs as an "expert". All
     experts see every step (``update`` with the real ``sel`` / ``hit``), so each keeps its
-    own priorities for the tokens in the one real cache.
+    own priorities for the tokens in the one real cache. Policies that use attention
+    scores (attention-aware, attention-recency) are experts only in lecar-all-v2, the one
+    variant with ``needs_scores = True``.
   * At each step that has to evict, one expert is drawn with probability w_j and picks the
     whole batch of victims with its own ``victim_priority``.
   * Each expert has an eviction history: the tokens it evicted, at most ``capacity`` of
@@ -62,12 +64,19 @@ class LeCarAll(PriorityCache):
     mean_regret = False
     blame_all = False
     required = ("LeCar",)
+    # Starting weights: {expert name: weight}; experts not listed start at prior_rest.
+    # None = uniform. Weights only change by multiplication, so an expert that starts at
+    # exactly 0 is never picked.
+    prior = None
+    prior_rest = 0.0
 
     def expert_names(self):
         if self.experts is not None:
             return list(self.experts)
+        # attention-score experts only when this policy gets scores (needs_scores = True)
         return sorted(n for n, cls in POLICIES.items()
-                      if not cls.offline and not cls.needs_scores and not issubclass(cls, LeCarAll))
+                      if not cls.offline and not issubclass(cls, LeCarAll)
+                      and (self.needs_scores or not cls.needs_scores))
 
     def reset(self, n_units, stream, new_units, scores):
         super().reset(n_units, stream, new_units, scores)
@@ -86,7 +95,16 @@ class LeCarAll(PriorityCache):
             self.ex.append(e)
         N = len(self.ex)
         self.rng = np.random.default_rng(self.seed)
-        self.logw = np.zeros(N)
+        if self.prior is None:
+            self.logw = np.zeros(N)
+        else:
+            unknown = set(self.prior) - set(self.names)
+            if unknown:
+                raise KeyError(f"prior names unknown experts {sorted(unknown)}")
+            w0 = np.array([self.prior.get(n, self.prior_rest) for n in self.names], dtype=np.float64)
+            with np.errstate(divide="ignore"):
+                self.logw = np.log(w0 / w0.sum())
+            self.logw -= self.logw.max()
         self.evicted_at = np.full((N, n_units), -1, dtype=np.int32)
         self.hist = [np.empty(0, dtype=np.int64) for _ in range(N)]
         self.log_discount = self.log_discount_base / max(1, self.capacity)
@@ -182,11 +200,50 @@ class LeCarAllBlame(LeCarAll):
     blame_all = True
 
 
-@register("lecar-all-v2")
-class LeCarAllV2(LeCarAll):
+@register("lecar-all-v2-noattn")
+class LeCarAllV2NoAttn(LeCarAll):
     """Both changes: per-step mean regret and would-evict histories for every expert.
     The mean regret is ~2048x smaller than the summed one, so the learning rate is larger
-    (best of 2, 10, 50, 200, 1000 on 6 layers of the idx0 trace at 2xK)."""
+    (best of 2, 10, 50, 200, 1000 on 6 layers of the idx0 trace at 2xK).
+    Experts: the policies that don't use attention scores. (This was lecar-all-v2 before
+    the attention experts were added.)"""
+    experts = ("LeCar", "arc", "fifo", "lfu", "lru", "lru-2", "lru-2-crp", "lru-3-crp",
+               "lru-hisparse", "random")
     learning_rate = 10.0
     mean_regret = True
     blame_all = True
+
+
+@register("lecar-all-v2")
+class LeCarAllV2(LeCarAllV2NoAttn):
+    """lecar-all-v2-noattn plus the attention-score policies (attention-aware,
+    attention-recency) as experts. Needs a trace recorded with --record-scores."""
+    experts = tuple(sorted(LeCarAllV2NoAttn.experts + ("attention-aware", "attention-recency")))  # same order as before (affects the draws)
+    needs_scores = True
+
+
+class _V2FromAttentionRecency(LeCarAllV2):
+    """lecar-all-v2 that starts with all the weight on attention-recency (weight 1) and
+    prior_rest on every other expert (before normalising)."""
+    prior = {"attention-recency": 1.0}
+
+
+@register("lecar-all-v2-ar")
+class LeCarAllV2AR(_V2FromAttentionRecency):
+    """Other experts start at exactly 0 and can never be picked: same as attention-recency."""
+    prior_rest = 0.0
+
+
+@register("lecar-all-v2-ar-1e-2")
+class LeCarAllV2AR_1em2(_V2FromAttentionRecency):
+    prior_rest = 1e-2
+
+
+@register("lecar-all-v2-ar-1e-4")
+class LeCarAllV2AR_1em4(_V2FromAttentionRecency):
+    prior_rest = 1e-4
+
+
+@register("lecar-all-v2-ar-1e-8")
+class LeCarAllV2AR_1em8(_V2FromAttentionRecency):
+    prior_rest = 1e-8

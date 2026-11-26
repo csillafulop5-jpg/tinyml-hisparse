@@ -42,6 +42,8 @@ def test_huge_cache_only_compulsory_misses():
 
     distinct = sum(len(prompt_units(l)) for l in range(2))
     for p in POLICIES:
+        if POLICIES[p].needs_scores and tr.scores is None:
+            continue  # the synthetic trace has no attention scores
         assert int(simulate(tr, p, 10_000).misses.sum()) == distinct, p
 
 
