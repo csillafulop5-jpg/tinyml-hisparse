@@ -3,6 +3,7 @@
 
     python scripts/bench.py                          # small: the 100k traces (paper setting), LRU + Belady
     python scripts/bench.py --suite all              # every trace in traces/ (adds the 16k-128k sweep)
+    python scripts/bench.py --suite long             # the long-decode traces (_s<STEPS>, e.g. 5,000 steps)
     python scripts/bench.py --add lfu my-policy      # LRU + Belady + extra policies
     python scripts/bench.py --all-policies           # every registered policy
     python scripts/bench.py --steps 200              # replay only the first 200 decode steps (quicker)
@@ -41,7 +42,9 @@ sys.path.insert(0, str(ROOT))
 from hisim import POLICIES, Trace, simulate  # noqa: E402
 
 BASELINES = ["lru-hisparse", "belady"]
-SUITES = {"small": "traces/*_k2048_100k_*.npz", "all": "traces/*_k2048_*.npz"}  # K=2048 only: never average across K; use --traces for others
+SUITES = {"small": "traces/*_k2048_100k_*.npz", "all": "traces/*_k2048_*.npz",   # K=2048 only: never average
+          "long": "traces/*_k2048_*_s[0-9]*_idx*.npz"}                           # across K; use --traces for others
+LONG = re.compile(r"_s\d+_idx")  # long-decode traces: only in the "long" suite, never mixed into small / all
 
 
 # ---------------------------------------------------------------- policy plugins
@@ -174,7 +177,8 @@ def print_table(title, miss, policies, ratios):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--suite", choices=SUITES, default="small",
-                    help="small = the 100k-context traces (the paper's setting); all = every trace")
+                    help="small = the 100k-context traces (the paper's setting); all = every 1,000-step trace; "
+                         "long = the long-decode (_s<STEPS>) traces")
     ap.add_argument("--steps", type=int, help="only replay the first N decode steps (default: all)")
     ap.add_argument("--add", nargs="+", default=[], metavar="POLICY",
                     help="policies to run in addition to lru-hisparse and belady")
@@ -195,6 +199,8 @@ def main():
     loaded = load_policy_files(args.policy_file)
     pats = args.traces or [SUITES[args.suite]]
     traces = sorted({f for pat in pats for f in (glob.glob(pat) or ([pat] if Path(pat).exists() else []))})
+    if not args.traces and args.suite != "long":
+        traces = [t for t in traces if not LONG.search(t)]
 
     if args.list:
         print("traces:")
