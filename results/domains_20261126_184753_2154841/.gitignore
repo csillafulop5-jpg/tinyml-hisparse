@@ -1,0 +1,2 @@
+# Full metrics are committed losslessly compressed as metrics.csv.gz.
+/*/*/metrics.csv

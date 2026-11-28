@@ -1,0 +1,10 @@
+domain	experiment	job_id	output	log
+code	capacity	30642744	results/domains_20261126_184753_2154841/code/capacity	logs/eval-code-capacity-30642744.out
+code	k512	30642749	results/domains_20261126_184753_2154841/code/k512	logs/eval-code-k512-30642749.out
+code	k1024	30642751	results/domains_20261126_184753_2154841/code/k1024	logs/eval-code-k1024-30642751.out
+icl	capacity	30642752	results/domains_20261126_184753_2154841/icl/capacity	logs/eval-icl-capacity-30642752.out
+icl	k512	30642753	results/domains_20261126_184753_2154841/icl/k512	logs/eval-icl-k512-30642753.out
+icl	k1024	30642755	results/domains_20261126_184753_2154841/icl/k1024	logs/eval-icl-k1024-30642755.out
+multidoc	capacity	30642756	results/domains_20261126_184753_2154841/multidoc/capacity	logs/eval-multidoc-capacity-30642756.out
+multidoc	k512	30642757	results/domains_20261126_184753_2154841/multidoc/k512	logs/eval-multidoc-k512-30642757.out
+multidoc	k1024	30642758	results/domains_20261126_184753_2154841/multidoc/k1024	logs/eval-multidoc-k1024-30642758.out
