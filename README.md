@@ -115,6 +115,7 @@ python scripts/collect_traces.py --model Qwen/Qwen3-4B-Thinking-2507 --longbench
 ```
 
 Other options:
+- `--method heavy-hitters`: start with K uniformly sampled tokens per layer. Before each subsequent decode step, replace the lowest-average quarter with fresh draws from outside the previous selection. Average attention probabilities over each token's current stay, with softmax over the selected tokens. Use a separate output directory and pass the trace explicitly with `bench.py --traces` to compare it with the oracle suite.
 - `--method quest --page-size 16`: page-level Quest instead of oracle (then use `--layers 2-35`, since Quest keeps layers 0–1 dense).
 - `--per-kv-head`: one cache per KV head.
 - `--apply-sparse`: generate with sparse attention (default: dense, only logging the selection).

@@ -69,7 +69,7 @@ def main():
     ap.add_argument("--no-thinking", action="store_true", help="disable Qwen3 thinking mode")
     ap.add_argument("--yarn", type=float, default=0, help="YaRN factor for >32k context (Qwen3: 4)")
     ap.add_argument("--steps", type=int, default=1000, help="decode steps to trace")
-    ap.add_argument("--method", choices=["oracle", "quest"], default="oracle")
+    ap.add_argument("--method", choices=["oracle", "quest", "heavy-hitters"], default="oracle")
     ap.add_argument("--k", type=int, default=2048, help="Top-K budget in TOKENS")
     ap.add_argument("--page-size", type=int, default=1, help="1 = token-level; Quest typically 16")
     ap.add_argument("--per-kv-head", action="store_true",

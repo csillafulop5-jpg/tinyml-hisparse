@@ -3,13 +3,14 @@
 How it works: we wrap the model's SDPA attention function. During prefill (q_len > 1)
 it behaves exactly like SDPA. On every decode step (q_len == 1) it
 
-  1. scores every KV unit with either
+  1. scores KV units with one of
        * ``oracle``: true attention probabilities softmax(q.k / sqrt(d)), or
        * ``quest`` : Quest's per-page upper bound sum_d max(q_d*kmax_d, q_d*kmin_d);
+       * ``heavy-hitters``: attention probabilities over a rolling token selection;
   2. aggregates the scores over the heads that share a selection (all heads of the
      layer by default, like DSA; or the query heads of each KV head with
      ``share_across_heads=False``);
-  3. takes the Top-K units and records them;
+  3. records the selected units;
   4. computes attention -- dense by default (outputs identical to the unmodified model),
      or restricted to the selected units with ``apply_sparse=True``.
 """
@@ -44,9 +45,11 @@ class SelectionTracer:
                  page_size: int = 1, share_across_heads: bool = True,
                  apply_sparse: bool = False, record_scores: bool = False,
                  force_last_unit: bool | None = None):
-        assert method in ("oracle", "quest")
+        assert method in ("oracle", "quest", "heavy-hitters")
         if method == "quest" and page_size == 1:
             raise ValueError("quest needs page_size > 1 (e.g. 16)")
+        if method == "heavy-hitters" and (page_size != 1 or not share_across_heads):
+            raise ValueError("heavy-hitters requires token-level selections shared across heads")
         self.num_layers = num_layers
         self.method = method
         self.page_size = page_size
@@ -61,6 +64,37 @@ class SelectionTracer:
         self._step_scores: list = [None] * num_layers
         self.selected: list[np.ndarray] = []  # per step: [L, H, K]
         self.scores: list[np.ndarray] = []
+        self._residents = {}
+        self._selector_rng = torch.Generator(device="cpu").manual_seed(0)
+
+    def _select_heavy_hitters(self, layer_idx, query, key, scaling):
+        num_tokens = key.shape[2]
+        budget = min(self.k_units, num_tokens)
+        previous = self._residents.get(layer_idx)
+        if previous is None:
+            ids = torch.randperm(num_tokens, generator=self._selector_rng)[:budget].to(key.device)
+            totals = torch.zeros(budget, device=key.device)
+            counts = torch.zeros_like(totals)
+        else:
+            ids, totals, counts = previous
+            outside = num_tokens - ids.numel()
+            growth = budget - ids.numel()
+            replace = min(self.k_units // 4, ids.numel(), outside - growth)
+            num_new = growth + replace
+            if num_new:
+                # Permutation ranks give a uniform sample without replacement.
+                ranks = torch.randperm(num_tokens, generator=self._selector_rng).to(key.device)
+                ranks[ids] = num_tokens
+                newcomers = ranks.topk(num_new, largest=False).indices
+                keep = (totals / counts).topk(ids.numel() - replace).indices
+                ids = torch.cat((ids[keep], newcomers))
+                totals = torch.cat((totals[keep], totals.new_zeros(num_new)))
+                counts = torch.cat((counts[keep], counts.new_zeros(num_new)))
+
+        current = self._unit_scores(query, key.index_select(2, ids), scaling)[0]
+        self._residents[layer_idx] = (ids, totals + current, counts + 1)
+        vals, order = current.sort(descending=True)
+        return vals[None, :], ids[order][None, :]
 
     # ---------------------------------------------------------------- scoring
     @torch.no_grad()
@@ -73,7 +107,7 @@ class SelectionTracer:
         q = query[0, :, 0, :].float().view(nkv, g, d)
         k = key[0].float()  # [nkv, S, d]
 
-        if self.method == "oracle":
+        if self.method in ("oracle", "heavy-hitters"):
             probs = torch.softmax(torch.einsum("hgd,hsd->hgs", q, k) * scaling, dim=-1)
             if P > 1:  # attention mass per page
                 pad = (-S) % P
@@ -96,12 +130,16 @@ class SelectionTracer:
 
     @torch.no_grad()
     def select(self, layer_idx, query, key, scaling):
-        sc = self._unit_scores(query, key, scaling)  # [G, U]
-        U = sc.shape[-1]
-        if self.force_last_unit:
-            sc[:, -1] = float("inf")
-        kk = min(self.k_units, U)
-        vals, idx = sc.topk(kk, dim=-1)
+        if self.method == "heavy-hitters":
+            vals, idx = self._select_heavy_hitters(layer_idx, query, key, scaling)
+            U = key.shape[2]
+        else:
+            sc = self._unit_scores(query, key, scaling)  # [G, U]
+            U = sc.shape[-1]
+            if self.force_last_unit:
+                sc[:, -1] = float("inf")
+            kk = min(self.k_units, U)
+            vals, idx = sc.topk(kk, dim=-1)
         if self.active:
             self._step_sel[layer_idx] = idx
             if self.record_scores:
@@ -190,6 +228,8 @@ def collect_trace(model, input_ids: torch.Tensor, tracer: SelectionTracer, decod
         input_ids = input_ids.to(device)
         P = input_ids.shape[1]
         gen = torch.Generator(device="cpu").manual_seed(seed)
+        tracer._residents.clear()
+        tracer._selector_rng.manual_seed(seed)
         cache = DynamicCache(config=model.config)
 
         tracer.active = False

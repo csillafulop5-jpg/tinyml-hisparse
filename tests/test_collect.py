@@ -84,3 +84,36 @@ def test_oracle_matches_manual_topk():
     kr = k.repeat_interleave(2, dim=1)
     p = torch.softmax((q @ kr.transpose(-1, -2)) * 0.25, -1)[0, :, 0].mean(0)
     assert set(idx[0].tolist()) == set(p.topk(5).indices.tolist())
+
+
+def test_heavy_hitters_evicts_lowest_average_and_resets_on_reentry():
+    tracer = SelectionTracer(1, method="heavy-hitters", k_tokens=4)
+    query = torch.ones(1, 1, 1, 1)
+    key = torch.arange(5, dtype=torch.float32).view(1, 1, 5, 1)
+    tracer._residents[0] = (
+        torch.tensor([0, 1, 2, 3]),
+        torch.tensor([0.2, 0.4, 0.3, 0.4]),
+        torch.tensor([1., 1., 3., 1.]),
+    )
+    selected, _ = tracer.select(0, query, key, 1.0)
+    assert selected.tolist() == [[4, 3, 1, 0]]
+
+    selected, _ = tracer.select(0, query, key, 1.0)
+    ids, totals, counts = tracer._residents[0]
+    returned = ids == 2
+    assert counts[returned].tolist() == [1.]
+    expected = key.flatten()[selected[0]].softmax(0)
+    torch.testing.assert_close(totals[returned], expected[selected[0] == 2])
+
+
+def test_heavy_hitters_collects_with_quarter_turnover_and_dense_generation():
+    model = tiny_qwen3()
+    trace, generated = run(model, method="heavy-hitters", temp=0.6)
+    again, _ = run(model, method="heavy-hitters", temp=0.6)
+    _, oracle_generated = run(model, temp=0.6)
+    np.testing.assert_array_equal(trace.selected, again.selected)
+    assert generated == oracle_generated
+    for previous, current in zip(trace.selected[:-1], trace.selected[1:]):
+        for old, new in zip(previous[:, 0], current[:, 0]):
+            assert len(set(new)) == 32
+            assert len(set(old) & set(new)) == 24
