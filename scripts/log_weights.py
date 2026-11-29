@@ -36,6 +36,8 @@ def main():
     ap.add_argument("--layers", default="", help="e.g. 0-5,18 (default: all)")
     ap.add_argument("--steps", type=int, default=None)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--gamma", type=float, help="override the policy's loss discount")
+    ap.add_argument("--eta", type=float, help="override the policy's inverse temperature")
     ap.add_argument("--out", default=None, help="output path without extension")
     args = ap.parse_args()
 
@@ -49,6 +51,12 @@ def main():
     p = make_policy(args.policy, seed=args.seed)
     if not hasattr(p, "weights"):
         sys.exit(f"{args.policy!r} doesn't log weights (only the lecar-all policies do)")
+    for name in ("gamma", "eta"):
+        value = getattr(args, name)
+        if value is not None:
+            if not hasattr(p, name):
+                ap.error(f"{args.policy!r} does not support --{name}")
+            setattr(p, name, value)
     res = simulate(tr, p, cap, layers=layers)
     names = p.log[0]["experts"]
     W = np.stack([lg["weights"] for lg in p.log])   # [layers, T, N]
@@ -88,7 +96,7 @@ def plot(W, names, order, picks, path, title):
     cols = 5
     rows = int(np.ceil(N / cols))
     fig, axes = plt.subplots(rows, cols, figsize=(3.0 * cols, 2.4 * rows), sharex=True, sharey=True,
-                             facecolor=surface)
+                             facecolor=surface, squeeze=False)
     steps = np.arange(T)
     mean = W.mean(0)
     lo, hi = np.percentile(W, 10, axis=0), np.percentile(W, 90, axis=0)
