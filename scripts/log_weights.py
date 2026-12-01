@@ -28,9 +28,9 @@ from hisim import Trace, make_policy, simulate  # noqa: E402
 DEFAULT_TRACE = ROOT / "traces" / "qwen3-4b-thinking-2507_oracle_k2048_100k_idx0.npz"
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--policy", default="lecar-all-v2")
+def main(plot_weights=None, *, default_policy="lecar-all-v2", output_prefix="weights", description=__doc__):
+    ap = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--policy", default=default_policy)
     ap.add_argument("--trace", default=str(DEFAULT_TRACE))
     ap.add_argument("--ratio", type=float, default=2.0, help="capacity = ratio x K")
     ap.add_argument("--layers", default="", help="e.g. 0-5,18 (default: all)")
@@ -63,7 +63,7 @@ def main():
     C = np.stack([lg["choices"] for lg in p.log])   # [layers, T]
     T, N = W.shape[1], W.shape[2]
 
-    out = Path(args.out) if args.out else ROOT / "results" / f"weights_{args.policy}_{Path(args.trace).stem}_{args.ratio:g}xK"
+    out = Path(args.out) if args.out else ROOT / "results" / f"{output_prefix}_{args.policy}_{Path(args.trace).stem}_{args.ratio:g}xK"
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out.with_suffix(".csv"), "w", newline="") as f:
         w = csv.writer(f)
@@ -81,8 +81,10 @@ def main():
     for j in order:
         print(f"  {names[j]:14s} {W[:, :, j].mean():7.3f} {W[:, -1, j].mean():14.3f} {picks[j]:7.1%}")
 
-    plot(W, names, order, picks, out.with_suffix(".png"),
-         f"{args.policy} expert weights · {Path(args.trace).stem} · {args.ratio:g}×K · {len(layers)} layers")
+    render = plot if plot_weights is None else plot_weights
+    display_policy = "CASHS-vote" if args.policy == "CASHS" else args.policy
+    render(W, names, order, picks, out.with_suffix(".png"),
+           f"{display_policy} expert weights · {Path(args.trace).stem} · {args.ratio:g}×K · {len(layers)} layers")
     print(f"wrote {out.with_suffix('.csv')} and {out.with_suffix('.png')}")
 
 

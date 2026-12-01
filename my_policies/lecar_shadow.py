@@ -160,5 +160,5 @@ variant("lecar-vote-s3fifo", TOP_S3, mode="approval", eta=20.0, gamma=0.99)
 # CASHS: one exact (default) version of each policy family votes. Bélády is left out: it is
 # offline (reads the future), so as an expert it would leak the future into an online policy.
 CASHS = ("attention-recency", "LeCar", "lru-hisparse", "lfu", "lru-2", "s3-fifo", "arc")
-variant("CASHS", CASHS, mode="approval", eta=20.0, gamma=0.99)
-variant("CASHS-rank", CASHS, mode="vote", eta=20.0, gamma=0.99)
+variant("CASHS", CASHS, mode="approval", eta=20.0, gamma=0.99) # every expert votes for a set of tokens to evict from cache
+variant("CASHS-rank", CASHS, mode="vote", eta=20.0, gamma=0.99) # every expert gives a full ranking of tokens to evict - evict token with lowest total ranking
