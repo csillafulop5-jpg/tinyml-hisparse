@@ -41,6 +41,26 @@ class S3FIFO(PriorityCache):
         self.order[units] = self.clock + np.arange(len(units))
         self.clock += len(units)
 
+    def victim_priority(self, t, units):
+        """Side-effect-free ranking of `units` (lower = evicted first), in the order
+        select_victims would evict them. Used when S3-FIFO votes as an expert in
+        lecar-shadow / lecar-vote; its own cache still evicts with select_victims."""
+        q, c, o = self.queue[units], self.credit[units].astype(np.float64), self.order[units]
+        big = 2.0 * (self.clock + 1)             # > clock + any order value
+        band = 5 * big                           # > any main rank (credit <= 3)
+        small = q == SMALL
+        hot = small & (c >= 2)
+        cold = small & ~hot
+        pr = band + c * big + o                  # main: CLOCK sweeps, by (credit, FIFO)
+        # a small scan promotes hot units to the main tail with credit 0: after every
+        # credit-0 main unit, before the credit-1 ones
+        pr[hot] = band + self.clock + o[hot]
+        if self.small_size >= self.small_target or not (~small).any():
+            pr[cold] = o[cold]                   # small tail goes first
+        else:
+            pr[small] = 2 * band + o[small]      # small only once main runs out
+        return pr
+
     def select_victims(self, t, units, count):
         ordered = np.argsort(self.order[units])
         in_small = self.queue[units[ordered]] == SMALL

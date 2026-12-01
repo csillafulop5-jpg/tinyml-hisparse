@@ -146,7 +146,19 @@ variant("lecar-vote", TOP, mode="approval", eta=20.0, gamma=0.99)
 variant("lecar-vote-equal", TOP, mode="approval", eta=0.0)       # one expert, one vote
 variant("lecar-vote-rank", TOP, mode="vote", eta=20.0, gamma=0.99)  # rank-sum vote
 
-# Same, but one attention-recency (its best setting) next to the other families.
-TOP1 = ("ar-a50-d99-t100", "LeCar", "arc", "lru-2")
+# Same, but one attention-recency (its best setting) next to the other families, plus
+# s3-fifo (best policy without scores: 9.0% gap closed). Without s3-fifo (full run, 2xK):
+# approval 17.935%, rank 17.908%.
+TOP1 = ("ar-a50-d99-t100", "LeCar", "arc", "lru-2", "s3-fifo")
 variant("lecar-vote-1ar", TOP1, mode="approval", eta=20.0, gamma=0.99)
 variant("lecar-vote-rank-1ar", TOP1, mode="vote", eta=20.0, gamma=0.99)
+
+# lecar-vote with S3-FIFO (my_policies/s3_fifo.py) as one more expert.
+TOP_S3 = TOP + ("s3-fifo",)
+variant("lecar-vote-s3fifo", TOP_S3, mode="approval", eta=20.0, gamma=0.99)
+
+# CASHS: one exact (default) version of each policy family votes. Bélády is left out: it is
+# offline (reads the future), so as an expert it would leak the future into an online policy.
+CASHS = ("attention-recency", "LeCar", "lru-hisparse", "lfu", "lru-2", "s3-fifo", "arc")
+variant("CASHS", CASHS, mode="approval", eta=20.0, gamma=0.99)
+variant("CASHS-rank", CASHS, mode="vote", eta=20.0, gamma=0.99)
