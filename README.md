@@ -68,12 +68,14 @@ Ideas to try: frequency/recency mixes (LRFU, ARC, 2Q), decayed attention-score s
 
 ## Current results
 
-From `python scripts/bench.py --suite all --all-policies` (full CSV in `results/`), averaged over the three 100k traces:
+Our results are averaged over the three 100k traces. The LRU and Bélády results come from `python scripts/bench.py --suite all --all-policies`, and the LeCaR result comes from `python scripts/bench.py --add LeCar`.
 
-| | 1×K | LRU 2×K | Bélády 2×K | LRU 4×K | LRU removes | Bélády removes |
-|---|---|---|---|---|---|---|
-| **Ours** (Qwen3-4B, oracle Top-K) | 33.0% | 19.1% | 12.5% | 11.4% | 42% | 62% |
-| **Paper** (GLM-5.1, DSA) | ~30% | 13.4% | 8.2% | 6.7% | 55% | 73% |
+| | 1×K | LRU 2×K | LeCaR 2×K | Bélády 2×K | LRU 4×K | LRU removes | Bélády removes |
+|---|---|---|---|---|---|---|---|
+| **Ours** (Qwen3-4B, oracle Top-K) | 33.0% | 19.1% | 18.67% | 12.5% | 11.4% | 42% | 62% |
+| **Paper** (GLM-5.1, DSA) | ~30% | 13.4% | — | 8.2% | 6.7% | 55% | 73% |
+
+At 2×K, LeCaR beat `lru-hisparse` on all three 100k traces, lowering the average miss rate by 0.47 percentage points and closing 7.1% of the gap to Bélády.
 
 - The ordering matches the paper on every trace: Bélády < LRU < Random < FIFO.
 - Qwen's selections are less reusable than GLM-5.1's, so absolute rates are higher.
