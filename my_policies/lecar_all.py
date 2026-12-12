@@ -18,7 +18,7 @@ Same framework as LeCar (my_policies/lecar.py), generalised from 2 experts (LRU,
 
 How each expert is told about evictions it didn't choose:
   * Most experts (lru, lfu, fifo, lru-k, ...) don't track evictions at all.
-  * ``arc`` tracks which list each resident token is in, so it is told about every real
+  * ``arc-prio`` (ARC) tracks which list each resident token is in, so it is told about every real
     eviction (whoever chose it); otherwise its T1/T2 sizes drift from the real cache.
   * ``LeCar`` learns from its own evictions only: it is told about a batch only when it
     picked it (its LRU/LFU coin was flipped for that batch). Its per-step learning
@@ -62,7 +62,7 @@ class LeCarAll(PriorityCache):
     log_discount_base = np.log(0.005)
     # The 10 online policies that existed when lecar-all was written. Fixed, so adding a
     # policy file doesn't change lecar-all's results. None = every online registered policy.
-    experts = ("LeCar", "arc", "fifo", "lfu", "lru", "lru-2", "lru-2-crp", "lru-3-crp",
+    experts = ("LeCar", "arc-prio", "fifo", "lfu", "lru", "lru-2", "lru-2-crp", "lru-3-crp",
                "lru-hisparse", "random")
     mean_regret = False
     blame_all = False

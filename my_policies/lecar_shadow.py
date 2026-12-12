@@ -141,7 +141,7 @@ variant("lecar-all-v3-vote", AR_LRU, mode="vote", eta=20.0, gamma=0.99)
 # lecar-vote: the best policies of each family vote on which tokens to evict. Left out:
 # policies worse than lru-hisparse alone (lfu, fifo, random, lru, lru-2-crp, lru-3-crp,
 # attention-aware). Votes are weighted by each expert's recent misses in its own cache.
-TOP = AR + ("LeCar", "arc", "lru-2")
+TOP = AR + ("LeCar", "arc-prio", "lru-2")
 variant("lecar-vote", TOP, mode="approval", eta=20.0, gamma=0.99)
 variant("lecar-vote-equal", TOP, mode="approval", eta=0.0)       # one expert, one vote
 variant("lecar-vote-rank", TOP, mode="vote", eta=20.0, gamma=0.99)  # rank-sum vote
@@ -149,7 +149,7 @@ variant("lecar-vote-rank", TOP, mode="vote", eta=20.0, gamma=0.99)  # rank-sum v
 # Same, but one attention-recency (its best setting) next to the other families, plus
 # s3-fifo (best policy without scores: 9.0% gap closed). Without s3-fifo (full run, 2xK):
 # approval 17.935%, rank 17.908%.
-TOP1 = ("ar-a50-d99-t100", "LeCar", "arc", "lru-2", "s3-fifo")
+TOP1 = ("ar-a50-d99-t100", "LeCar", "arc-prio", "lru-2", "s3-fifo")
 variant("lecar-vote-1ar", TOP1, mode="approval", eta=20.0, gamma=0.99)
 variant("lecar-vote-rank-1ar", TOP1, mode="vote", eta=20.0, gamma=0.99)
 
@@ -159,6 +159,6 @@ variant("lecar-vote-s3fifo", TOP_S3, mode="approval", eta=20.0, gamma=0.99)
 
 # CASHS: one exact (default) version of each policy family votes. Bélády is left out: it is
 # offline (reads the future), so as an expert it would leak the future into an online policy.
-CASHS = ("attention-recency", "LeCar", "lru-hisparse", "lfu", "lru-2", "s3-fifo", "arc")
+CASHS = ("attention-recency", "LeCar", "lru-hisparse", "lfu", "lru-2", "s3-fifo", "arc-prio")
 variant("CASHS", CASHS, mode="approval", eta=20.0, gamma=0.99) # every expert votes for a set of tokens to evict from cache
 variant("CASHS-rank", CASHS, mode="vote", eta=20.0, gamma=0.99) # every expert gives a full ranking of tokens to evict - evict token with lowest total ranking
