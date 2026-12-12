@@ -8,6 +8,9 @@ import os
 import platform
 import subprocess
 import sys
+import time
+import tempfile
+import errno
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -22,10 +25,28 @@ from scripts.bench import load_policy_files
 def write_csv(path, rows):
     if not rows:
         return
-    with Path(path).open('w', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
+    path = Path(path)
+    # Preserve the previous checkpoint until a complete replacement is ready.
+    # Windows readers/scanners can briefly prevent opening or replacing files.
+    for attempt in range(5):
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode='w', newline='', encoding='utf-8',
+                    dir=path.parent, prefix='.csv-', suffix='.tmp', delete=False) as f:
+                temporary = Path(f.name)
+                writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+                writer.writeheader()
+                writer.writerows(rows)
+            os.replace(temporary, path)
+            return
+        except OSError as exc:
+            if (os.name != 'nt' or exc.errno not in
+                    (errno.EINVAL, errno.EACCES, errno.EPERM) or attempt == 4):
+                raise
+            time.sleep(0.25 * 2 ** attempt)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
 
 
 def diagnostics(trace, window=100, prefix=128, recent=2048):
@@ -97,6 +118,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--traces', nargs='+', default=['traces/*_k2048_100k_*.npz'])
     ap.add_argument('--policies', nargs='+', help='default: every registered policy; baselines always included')
+    ap.add_argument('--no-baselines', action='store_true', help='Run only explicitly selected policies; save metrics without baseline-dependent HTML report')
     ap.add_argument('--policy-file', nargs='*', default=[])
     ap.add_argument('--ratios', nargs='+', type=float, default=[1, 2, 4])
     ap.add_argument('--topk', type=int)
@@ -115,7 +137,9 @@ def main():
     if not paths:
         ap.error('no traces matched')
     plugins = load_policy_files(args.policy_file)
-    policies = list(dict.fromkeys(['lru-hisparse', 'belady'] + (args.policies or sorted(POLICIES))))
+    if args.no_baselines and not args.policies:
+        ap.error('--no-baselines requires --policies')
+    policies = list(dict.fromkeys(([] if args.no_baselines else ['lru-hisparse', 'belady']) + (args.policies or sorted(POLICIES))))
     if set(policies) - POLICIES.keys():
         ap.error(f'unknown policies: {set(policies) - POLICIES.keys()}')
     out = Path(args.out)
@@ -165,6 +189,9 @@ def main():
                 write_csv(out / 'metrics.csv', metrics)
     manifest['status'] = 'complete'
     save_manifest()
+    if args.no_baselines:
+        print(f'Complete. Metrics: {out / "metrics.csv"}; baseline-dependent report omitted.', flush=True)
+        return
     from scripts.analyze_evaluation import analyze
     analyze(out)
     print(f'Report: {out / "report.html"}', flush=True)

@@ -1,0 +1,107 @@
+[
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\code\\task_0\\job_32599065_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-code/code/qwen3-4b-thinking-2507_oracle_k2048_100k_idx10.npz",
+    "trace_bytes": 437989029,
+    "metadata_id": "66ec56dd821e116aacb1cd0e",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\code\\task_1\\job_32599066_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-code/code/qwen3-4b-thinking-2507_oracle_k2048_100k_idx123.npz",
+    "trace_bytes": 431067999,
+    "metadata_id": "66ebd3ba5a08c7b9b35e0446",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\code\\task_2\\job_32599067_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-code/code/qwen3-4b-thinking-2507_oracle_k2048_100k_idx124.npz",
+    "trace_bytes": 436789696,
+    "metadata_id": "66fa2734bb02136c067c627a",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\code\\task_3\\job_32599068_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-code/code/qwen3-4b-thinking-2507_oracle_k2048_100k_idx140.npz",
+    "trace_bytes": 438513263,
+    "metadata_id": "66fa542bbb02136c067c686d",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\code\\task_4\\job_32599054_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-code/code/qwen3-4b-thinking-2507_oracle_k2048_100k_idx143.npz",
+    "trace_bytes": 435978761,
+    "metadata_id": "66f3df1e821e116aacb2f7be",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\icl\\task_0\\job_32599069_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-icl/icl/qwen3-4b-thinking-2507_oracle_k2048_100k_idx0.npz",
+    "trace_bytes": 439250378,
+    "metadata_id": "66fcffd9bb02136c067c94c5",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\icl\\task_1\\job_32599070_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-icl/icl/qwen3-4b-thinking-2507_oracle_k2048_100k_idx102.npz",
+    "trace_bytes": 438188436,
+    "metadata_id": "66f2a80d821e116aacb2a760",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\icl\\task_2\\job_32599071_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-icl/icl/qwen3-4b-thinking-2507_oracle_k2048_100k_idx108.npz",
+    "trace_bytes": 435651241,
+    "metadata_id": "66f2b546821e116aacb2b152",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\icl\\task_3\\job_32599072_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-icl/icl/qwen3-4b-thinking-2507_oracle_k2048_100k_idx11.npz",
+    "trace_bytes": 436532563,
+    "metadata_id": "6725dc28bb02136c067d8555",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\icl\\task_4\\job_32599056_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-icl/icl/qwen3-4b-thinking-2507_oracle_k2048_100k_idx129.npz",
+    "trace_bytes": 439276315,
+    "metadata_id": "66fcfd6fbb02136c067c9454",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\multidoc\\task_0\\job_32599073_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-multidoc/multidoc/qwen3-4b-thinking-2507_oracle_k2048_100k_idx111.npz",
+    "trace_bytes": 434829516,
+    "metadata_id": "66fa0d88bb02136c067c5a8a",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\multidoc\\task_1\\job_32599074_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-multidoc/multidoc/qwen3-4b-thinking-2507_oracle_k2048_100k_idx120.npz",
+    "trace_bytes": 428353327,
+    "metadata_id": "66f55828821e116aacb3363e",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\multidoc\\task_2\\job_32599075_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-multidoc/multidoc/qwen3-4b-thinking-2507_oracle_k2048_100k_idx130.npz",
+    "trace_bytes": 437472375,
+    "metadata_id": "66ed4274821e116aacb1f8f1",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\multidoc\\task_3\\job_32599076_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-multidoc/multidoc/qwen3-4b-thinking-2507_oracle_k2048_100k_idx135.npz",
+    "trace_bytes": 434346194,
+    "metadata_id": "66f53ab2821e116aacb33299",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  },
+  {
+    "manifest": "results\\rank_reuse_ecvZxE38\\multidoc\\task_4\\job_32599059_restart_0\\manifest.json",
+    "trace": "/orcd/home/002/sarahrx/tinyml/hisparse_sim/traces/longbench-100k-k2048-1000steps-multidoc/multidoc/qwen3-4b-thinking-2507_oracle_k2048_100k_idx16.npz",
+    "trace_bytes": 435551841,
+    "metadata_id": "66f8c9febb02136c067c4511",
+    "script_sha256": "f23c82acac9abb7a05f7ee34b486ffaac00c2595c4a57c4fe4fe1d69592c1b94"
+  }
+]

@@ -25,6 +25,8 @@ import numpy as np
 
 from .policies import Policy, make_policy
 from .trace import Trace
+from .cache import Cache
+from .cache_replay import simulate_cache as replay_full_cache
 
 
 @dataclass
@@ -77,6 +79,8 @@ def _stream(trace: Trace, layer: int, group: int, new_token: str) -> list[np.nda
 def simulate_cache(policy: Policy, stream: list[np.ndarray], new_units: np.ndarray,
                    n_units: int, capacity: int, scores: list[np.ndarray] | None = None):
     """Replay one cache's selection stream. Returns (misses[T], counts[T])."""
+    if isinstance(policy, Cache):
+        return replay_full_cache(policy, stream, new_units, n_units, capacity, scores)
     T = len(stream)
     policy.reset(n_units, stream, new_units, scores)
 
