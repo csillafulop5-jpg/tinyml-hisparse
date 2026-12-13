@@ -68,7 +68,7 @@ hisim/                 the simulator
   policies.py            built-in policies (lru, lru-hisparse, fifo, random, lfu, belady)
   trace.py               Trace load/save
   collect.py             attention hook for trace collection
-my_policies/           the other policies (auto-loaded), including CASHS (lecar_shadow.py, see docs/CASHS.md)
+my_policies/           the other policies (auto-loaded), including CASHS (cashs.py, see docs/CASHS.md)
 scripts/
   run_all.sh             runs everything for the paper
   download_traces.sh     downloads the paper's traces from Google Drive

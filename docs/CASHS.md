@@ -1,15 +1,46 @@
 # CASHS: weighted voting over shadow caches
 
+## Reproduce the CASHS results
+
+Run the commands below from the repository root. Follow the
+[Quickstart](../README.md#quickstart) to install dependencies and download the
+sample traces. Both commands run on the CPU.
+
+### Benchmark miss rates
+
+```bash
+python scripts/bench.py \
+    --traces traces/qwen3-4b-thinking-2507_oracle_k2048_100k_idx{0,2,7}.npz \
+    --add CASHS CASHS-rank attention-recency LeCar lfu lru-2 s3-fifo arc-prio \
+    --out results/cashs_idx0_idx2_idx7.csv
+```
+
+Have all three trace files in `traces/` for the three-trace comparison. The
+benchmark includes `lru-hisparse` and Bélády automatically and reports miss
+rates at 1×, 2×, and 4× K. See [Benchmark options](BENCHMARK.md) for other trace
+sets and cache sizes.
+
+### Plot access time and retained metadata
+
+```bash
+bash scripts/CASHS_performance_tradeoff.sh
+```
+
+The wrapper requires Matplotlib and can run independently of the miss-rate
+benchmark. It plots directly from `results/cashs_components_performance.csv`
+if the CSV contains complete idx0 measurements at K = 2,048 and 2× K. If the
+measurements are missing, or you pass `--rerun`, it calls `run_sim.py` using
+the idx0 trace and then generates `results/cashs_components_performance.png`.
+See [Performance profiling](PERFORMANCE.md) for the figure and metric details.
+
+## Policy overview
+
 CASHS lets several replacement policies vote on which tokens to evict from the GPU KV cache. Each policy's vote is weighted by how few misses it has had recently. Two variants are registered:
 
 | Policy | Vote | Code |
 |---|---|---|
 | `CASHS` | approval: each policy votes for the tokens it would evict | [my_policies/cashs.py](../my_policies/cashs.py) |
 | `CASHS-rank` | rank-sum: each policy ranks every candidate token | same file |
-
-```bash
-python scripts/bench.py --add CASHS CASHS-rank
-```
 
 ## The experts
 
