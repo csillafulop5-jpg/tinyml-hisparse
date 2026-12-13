@@ -20,7 +20,7 @@ By default this collects three traces, one prompt from each domain.
 | `--steps` | `1000` | Number of decode steps per trace. |
 | `--target-len` | `100000` | Target input length in tokens before decoding. |
 | `--manifest` | `docs/longbench_100k_order.tsv` | Ordered prompt rows with stable dataset IDs. |
-| `--out-dir` | `traces/` | Output directory. Use a separate directory for runs with fewer decode steps. |
+| `--out-dir` | `traces/` | Output directory. Runs with a non-default step count include it in the filename. |
 | `--dry-run` | Off | Print prompt IDs and output paths without starting collection. |
 
 Completed output files are skipped on reruns. Count and offset apply

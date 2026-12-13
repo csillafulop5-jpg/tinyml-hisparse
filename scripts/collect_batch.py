@@ -38,8 +38,6 @@ def main():
         parser.error("count and steps must be positive and offset nonnegative")
     if args.target_len <= 64 or min(budgets) < 1:
         parser.error("target length must be greater than 64 and K must be positive")
-    if not args.dry_run and args.steps != 1000 and args.out_dir.resolve() == ROOT / "traces":
-        parser.error("use a separate --out-dir for shortened runs")
 
     with args.manifest.open(encoding="utf-8-sig", newline="") as manifest:
         rows = list(csv.DictReader(manifest, delimiter="\t"))
