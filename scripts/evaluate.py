@@ -115,7 +115,7 @@ def result_rows(result, window):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(description=__doc__, epilog='Consolidated interface: evaluate.py run|submit|report|demo --help. Legacy flags above remain supported.')
     ap.add_argument('--traces', nargs='+', default=['traces/*_k2048_100k_*.npz'])
     ap.add_argument('--policies', nargs='+', help='default: every registered policy; baselines always included')
     ap.add_argument('--no-baselines', action='store_true', help='Run only explicitly selected policies; save metrics without baseline-dependent HTML report')
@@ -198,4 +198,8 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] in ('run', 'report', 'submit', 'task', 'demo'):
+        from scripts.experiment_cli import main as experiment_main
+        experiment_main()
+    else:
+        main()

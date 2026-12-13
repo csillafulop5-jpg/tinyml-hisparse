@@ -1,129 +1,137 @@
 # hisparse-sim
 
-A trace-driven simulator for **GPU KV-cache replacement policies in Top-K sparse attention**, following HiSparse ([paper](https://arxiv.org/abs/2608.07009), §4.3).
+CPU-based trace replay for comparing KV-cache replacement policies in Top-K sparse attention. Developed for MIT 6.5940. Evaluation needs recorded traces, not a GPU or access to MIT Engaging.
 
-## The setup in 30 seconds
+At each decoding step, a selector requests K context tokens. The simulator counts requests missing from a simulated GPU cache. Currently selected tokens are protected from eviction; the newly generated token is inserted for free. Each layer has its own cache. Policies choose which other resident tokens to evict.
 
-- At every decode step, each layer selects the **K = 2048** most important past tokens and attends only to those.
-- The full KV cache lives in CPU memory. Each layer has a small GPU cache, and every selected token must be in it. A selected token that isn't there is a **miss** and gets fetched over PCIe.
-- Cache size is given as a multiple of K:
-  - **1×K:** the cache holds only the current selection. Every policy behaves the same; hits come only from tokens that were also selected in the previous step. This is the baseline.
-  - **2×K:** K spare slots. Your policy decides which dropped-out tokens to keep in them. This is the paper's main setting.
-  - **4×K:** more spare slots.
-- The **traces** record which tokens every layer selected at each of 1,000 decode steps. The simulator replays them, so testing a policy needs no model and no GPU.
+## Start here
 
-## Run the benchmark
+Create a Python environment (Python 3.10 or newer):
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
-unzip hisparse_traces.zip                     # from the shared Drive; creates traces/*.npz
-
-python scripts/bench.py                       # default: the three 100k traces, LRU + Bélády (~35 s)
-python scripts/bench.py --add my-policy       # ... plus your policy (any number of names)
-python scripts/bench.py --all-policies        # every registered policy
-python scripts/bench.py --suite all           # all 7 traces (adds the 16k-128k length sweep)
-python scripts/bench.py --steps 200           # first 200 steps only: quick iteration
-python scripts/bench.py --traces traces/X.npz # specific file(s)
-python scripts/bench.py --list                # available traces and policies
+python -m venv .venv
 ```
 
-`lru-hisparse` (the paper's LRU) and `belady` (the offline optimum) always run. The output shows, per trace and on average:
-
-| Column | Meaning |
-|---|---|
-| `1xK` `2xK` `4xK` | Miss rate: the share of selected tokens not on the GPU, averaged over steps and layers. This is the paper's metric. |
-| `removes` | The share of 1×K misses removed at 2×K. Use it to compare across models. |
-| `gap closed` | `(LRU − policy) / (LRU − Bélády)` at 2×K. **The number to improve:** 0% means no better than LRU, 100% means optimal. |
-
-Results are saved to `results/bench_<suite>_<time>.csv`. With `--steps` below 1000, cold-start misses inflate the rates, so compare policies only with each other there.
-
-## Write a policy
-
-Copy [my_policies/_template.py](my_policies/_template.py) to `my_policies/<name>.py`, edit it, and run `python scripts/bench.py --add <name>`. Files in `my_policies/` load automatically, except ones starting with `_`.
-
-The policy interface (one instance per layer cache, reset before each):
-
-```python
-@register("my-policy")
-class MyPolicy(Policy):
-    needs_scores = False   # True -> update() gets attention scores (all current traces have them)
-
-    def reset(self, n_units, stream, new_units, scores):
-        super().reset(n_units, stream, new_units, scores)   # creates self.prio
-    def update(self, t, sel, hit, new_unit, new_inserted, scores):
-        self.prio[sel] = t   # after step t; LOWEST prio is evicted first
-```
-
-- `sel`: the token ids selected at step t.
-- `hit`: a bool mask over `sel`.
-- `new_unit`: the token generated at step t, which is written straight into the cache.
-- `scores[i]`: the attention probability of `sel[i]`, averaged over heads. Only selected tokens have scores, and probabilities shrink with context length, so normalize them (e.g. by rank).
-- Tokens selected at step t are never evicted at step t. You only choose among the others.
-- Optionally override `victim_priority(t, units)` to compute priorities at eviction time.
-- **Online policies must not look at `stream` beyond step t.** Only `belady` (`offline = True`) does.
-
-Built-in policies: `lru`, `lru-hisparse` (within a step, hits rank above new misses), `fifo`, `random`, `lfu` (counts kept after eviction, recency tie-break) and `belady`. They're all in [hisim/policies.py](hisim/policies.py).
-
-Ideas to try: frequency/recency mixes (LRFU, ARC, 2Q), decayed attention-score sums, and learned reuse prediction from recency, frequency, score and position.
-
-## Current results
-
-From `python scripts/bench.py --suite all --all-policies` (full CSV in `results/`), averaged over the three 100k traces:
-
-| | 1×K | LRU 2×K | Bélády 2×K | LRU 4×K | LRU removes | Bélády removes |
-|---|---|---|---|---|---|---|
-| **Ours** (Qwen3-4B, oracle Top-K) | 33.0% | 19.1% | 12.5% | 11.4% | 42% | 62% |
-| **Paper** (GLM-5.1, DSA) | ~30% | 13.4% | 8.2% | 6.7% | 55% | 73% |
-
-- The ordering matches the paper on every trace: Bélády < LRU < Random < FIFO.
-- Qwen's selections are less reusable than GLM-5.1's, so absolute rates are higher.
-- Across the 7 traces, `lru-hisparse` is only slightly better than plain `lru`, and `lfu` is worse than LRU (gap closed −12%).
-- The miss rate rises with context length: LRU 2×K goes from 10.9% at 16k to 22.6% at 128k.
-
-## Traces
-
-There are 7 traces, all Qwen3-4B-Thinking-2507 with native 256k RoPE (no YaRN):
-- oracle Top-K (exact attention, one selection shared by all heads in a layer, like DSA)
-- K = 2048, 1,000 decode steps, scores included
-- about 430 MB each; the file prefix is `qwen3-4b-thinking-2507_oracle_k2048_`
-
-| File suffix | Prompt (LongBench-v2) |
-|---|---|
-| `100k_idx0` | #0, translation (in-context learning) |
-| `100k_idx2` | #2, government multi-document QA |
-| `100k_idx7` | #7, code-repository QA |
-| `16k_idx0` `32k_idx0` `64k_idx0` `128k_idx0` | #0 truncated to other lengths |
-
-Traces are not in git. Share them with `bash scripts/pack_traces.sh`, which writes `hisparse_traces.zip` (pass e.g. `100k` to include only matching traces). File names contain `_yarn` only if YaRN was used. `traces_old/` is local and holds earlier Qwen3-1.7B traces; its 64k and 100k traces used YaRN, which inflated their miss rates.
-
-Each `.npz` file contains:
-- `selected`: int32 `[T, L, 1, K]`
-- `scores`: float32, same shape
-- `meta`: JSON with `prompt_len`, model, args, etc.
-
-Step t is the token at position `prompt_len + t`. Load one with `hisim.Trace.load(path)`.
-
-## Collecting new traces (GPU needed)
-
-Only needed for new models, prompts or selectors. Follow [docs/ENGAGING.md](docs/ENGAGING.md) on the MIT Engaging cluster: copy-paste commands, about 15 min per trace on an L40S. The core command:
+Activate it with `source .venv/bin/activate` on Linux/macOS, or `.venv\Scripts\Activate.ps1` in Windows PowerShell. Then:
 
 ```bash
-python scripts/collect_traces.py --model Qwen/Qwen3-4B-Thinking-2507 --longbench-v2 --index 0 \
-    --target-len 100000 --steps 1000 --method oracle --k 2048 --record-scores --out traces/NAME.npz
+python -m pip install -r requirements-eval.txt
+python scripts/evaluate.py demo --out results/demo
 ```
 
-Other options:
-- `--method quest --page-size 16`: page-level Quest instead of oracle (then use `--layers 2-35`, since Quest keeps layers 0–1 dense).
-- `--per-kv-head`: one cache per KV head.
-- `--apply-sparse`: generate with sparse attention (default: dense, only logging the selection).
-- `--yarn 4`: needed only for models with a native 32k context, such as Qwen3-1.7B.
+The demo generates a small synthetic trace, runs three policies with the existing simulator, and writes `results/demo/evaluation/REPORT.md`, CSV averages, and PNG/PDF plots. **Demo numbers are not paper results.** Use a new output directory when repeating the demo.
 
-## Layout
+## One evaluation interface
 
+Run commands from the repository root. Existing commands without a subcommand remain supported.
+
+| Command | Purpose |
+|---|---|
+| `run` | Execute CPU simulations on the current computer, then produce a report. |
+| `submit` | Submit the same tasks to a Slurm cluster. Optional; not needed for local use. |
+| `report` | Validate a completed run and regenerate its summary and figures. |
+| `demo` | Check installation with a small synthetic example. |
+
+### Run a capacity comparison
+
+```bash
+python scripts/evaluate.py run --config configs/capacity.json --trace-root traces --out results/capacity_run --dry-run
+python scripts/evaluate.py run --config configs/capacity.json --trace-root traces --out results/capacity_run --workers 1
 ```
-scripts/bench.py      one-command benchmark          my_policies/      your policies (auto-loaded)
-hisim/policies.py     built-in policies              hisim/simulator.py cache replay + metrics
-hisim/trace.py        Trace load/save                hisim/collect.py   attention hook for collection
-scripts/collect_traces.py, run_sim.py (single-trace CLI), summarize.py, pack_traces.sh, engaging_*.sh
-docs/ENGAGING.md      cluster guide                  tests/            pytest (15 tests, ~5 s)
+
+The dry run checks counts, collected K, step counts, and score availability without loading full selection arrays or running simulations. The default is one worker. Each additional worker loads another trace and increases CPU and memory use.
+
+The [capacity config](configs/capacity.json) evaluates eight policies at cache capacities of 1, 1.5, 2, 3 and 4 times K, using 40 traces per domain at K=2048. Attention-Recency explicitly uses alpha=0.5, decay=0.99, tau=50. Named tau50/tau100 variants retain their fixed parameters. Numerical-library threads are limited to one per task.
+
+To select fewer policies or different ratios, copy and edit the JSON config. The supported keys are illustrated by the supplied configs; unknown fields are rejected. `policy_parameters` currently supports only `attention-recency`. Other policies retain their implementation defaults, recorded through source hashes and the evaluation seed. Baselines must be explicitly included in the config to obtain improvement and gap-closed columns.
+
+`expected_k` validates the K recorded in the trace; it does not truncate selections. `expected_steps` validates the trace length; the evaluator uses every step.
+
+### Resume a local run
+
+```bash
+python scripts/evaluate.py run --config configs/capacity.json --trace-root traces --out results/capacity_run --workers 1 --resume
 ```
+
+Resume requires the same resolved config, trace paths/size/modification time, and Python source hashes. Completed tasks are checked and skipped; unfinished tasks use fresh attempt directories. Do not run two launchers against the same output directory concurrently. A damaged completion marker or missing completed metrics produces an error rather than silently reporting success.
+
+### K sweep
+
+```bash
+python scripts/evaluate.py run --config configs/k-sweep.json --trace-root traces --out results/k_sweep --workers 1
+```
+
+This config covers collected K=512, 1024 and 4096 traces, 30 per domain/K. K=2048 is covered by the separate capacity config (40 prompts per domain). The generic report summarizes each domain/K separately; it does not silently combine the 40-prompt cohort with the matched 30-prompt paper comparison.
+
+### Reports and saved results
+
+```bash
+python scripts/evaluate.py report --input results/capacity_run
+```
+
+A run contains `experiment.json` (resolved settings, task inventory and source hashes), per-task logs and metrics, `averages.csv`, `REPORT.md`, and domain/K miss-rate plots. Reporting requires complete coverage of all planned policies, ratios and layers. It reads outputs without requiring the original trace files. Partial reports are deliberately unsupported.
+
+Miss rate averages per-step misses/requests within layers, then layers within prompts, then prompts within a domain/K group. Improvement is LRU-HiSparse minus policy miss rate, in percentage points. Gap closed is `100 * (LRU - policy) / (LRU - Belady)` using domain means; it is undefined when the denominator is zero. A negative value means worse than LRU.
+
+Previously audited paper summaries are committed:
+
+- [Original K=2048 policy comparison](results/integrated_capacity/REPORT.md)
+- [Matched-prompt K comparison](results/k_capacity_summary/REPORT.md)
+- [Tau parameter comparison](results/tau_comparison/REPORT.md)
+
+These reports retain their historical aggregation and figures. The new interface reuses the same simulator and policies; its generic report does not yet replace every paper-specific plotting script. To redraw the two enlarged gap figures from committed CSVs:
+
+```bash
+python scripts/plot_integrated_gap.py
+python scripts/plot_cross_gap.py
+```
+
+Those commands redraw saved measurements; they do not rerun experiments.
+
+## Trace inputs
+
+**Traces are not included in Git, and a public download URL is not yet documented.** The demo and committed result figures work without them. Full experiment execution requires obtaining the trace archives from the project authors; public hosting and checksums remain a release prerequisite.
+
+Expected layout under `--trace-root`:
+
+```text
+traces/
+  longbench-100k-k2048-1000steps-code/code/*.npz
+  longbench-100k-k2048-1000steps-icl/icl/*.npz
+  longbench-100k-k2048-1000steps-multidoc/multidoc/*.npz
+  code-k512/traces/*.npz
+  code-k1024/traces/*.npz
+  code-k4096/traces/*.npz
+  ... same three K folders for icl and multidoc
+```
+
+Paths are configurable. Relative trace roots are resolved from the current working directory. Counts/K/steps are validated, but these configs do not yet enforce an exact prompt-ID whitelist or file checksums. Use the original archives for paper comparisons.
+
+Each compressed NPZ contains `selected` token IDs, optional `scores`, and JSON `meta`. The primary study uses Qwen3-4B-Thinking-2507, oracle Top-K, target 100k context, 1000 decoding steps and 36 layers. These are dense-generation traces recording sparse selections: cache replay does not establish model quality or end-to-end GPU speedup. Historical YaRN traces in `traces_old` should not be mixed into these comparisons.
+
+## Optional Slurm / MIT Engaging
+
+We used Engaging for parallel execution, but it is not required. Clone/upload the repository and traces to a shared filesystem on your cluster. Install `requirements-eval.txt` in a cluster Python environment. The [Engaging config](configs/engaging.json) records our partition, resource limits, module setup and Python path; edit it for another cluster.
+
+From the repository root on the login node:
+
+```bash
+python scripts/evaluate.py submit --config configs/capacity.json --trace-root /path/to/traces --out /shared/results/capacity_run --cluster-config configs/engaging.json
+```
+
+This submits one array task per trace, with the configured concurrency limit, one CPU per task and all configured policies/ratios in each task. The setup field is trusted shell code; review cluster configs before running them. Paths and the repository must be accessible on compute nodes. Submission does not wait for completion or automatically launch aggregation. After all tasks finish:
+
+```bash
+python scripts/evaluate.py report --input /shared/results/capacity_run
+```
+
+Use `--resume` with `submit` to submit a new array whose already-completed tasks exit after validation. Ensure the earlier array has stopped first. A time limit is not a runtime estimate. Do not run the full local `run` command on a cluster login node.
+
+## Development and collection
+
+- [Policy development](docs/POLICY_DEVELOPMENT.md): policy interface and online-information restrictions.
+- [Imported policies](docs/IMPORTED_POLICIES.md): ARC, S3-FIFO and LeCaR provenance.
+- [Trace collection on Engaging](docs/ENGAGING.md): GPU collection workflow. Collection dependencies are in `requirements.txt`; CPU evaluation dependencies are separate.
+- [Historical evaluation details](docs/EVALUATION.md): older commands remain available. One-off collection/submission scripts and non-paper analyses are retained for provenance.
+
+Run tests with `python -m pip install pytest` followed by `python -m pytest -q`. No full-trace simulations are required for tests.

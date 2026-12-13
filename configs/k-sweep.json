@@ -1,0 +1,90 @@
+{
+  "name": "k-sweep",
+  "traces": {
+    "root": "traces",
+    "expected_steps": 1000,
+    "groups": [
+      {
+        "domain": "code",
+        "pattern": "code-k512/traces/*.npz",
+        "expected_k": 512,
+        "expected_count": 30
+      },
+      {
+        "domain": "code",
+        "pattern": "code-k1024/traces/*.npz",
+        "expected_k": 1024,
+        "expected_count": 30
+      },
+      {
+        "domain": "code",
+        "pattern": "code-k4096/traces/*.npz",
+        "expected_k": 4096,
+        "expected_count": 30
+      },
+      {
+        "domain": "icl",
+        "pattern": "icl-k512/traces/*.npz",
+        "expected_k": 512,
+        "expected_count": 30
+      },
+      {
+        "domain": "icl",
+        "pattern": "icl-k1024/traces/*.npz",
+        "expected_k": 1024,
+        "expected_count": 30
+      },
+      {
+        "domain": "icl",
+        "pattern": "icl-k4096/traces/*.npz",
+        "expected_k": 4096,
+        "expected_count": 30
+      },
+      {
+        "domain": "multidoc",
+        "pattern": "multidoc-k512/traces/*.npz",
+        "expected_k": 512,
+        "expected_count": 30
+      },
+      {
+        "domain": "multidoc",
+        "pattern": "multidoc-k1024/traces/*.npz",
+        "expected_k": 1024,
+        "expected_count": 30
+      },
+      {
+        "domain": "multidoc",
+        "pattern": "multidoc-k4096/traces/*.npz",
+        "expected_k": 4096,
+        "expected_count": 30
+      }
+    ]
+  },
+  "evaluation": {
+    "policies": [
+      "lru-hisparse",
+      "belady",
+      "lfu",
+      "lru-2",
+      "arc",
+      "s3-fifo",
+      "LeCar",
+      "attention-recency"
+    ],
+    "cache_ratios": [
+      1,
+      1.5,
+      2,
+      3,
+      4
+    ],
+    "seed": 0,
+    "policy_parameters": {
+      "attention-recency": {
+        "alpha": 0.5,
+        "decay": 0.99,
+        "tau": 50
+      }
+    }
+  }
+}

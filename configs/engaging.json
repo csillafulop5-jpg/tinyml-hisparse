@@ -1,0 +1,8 @@
+{
+  "partition": "mit_normal",
+  "memory": "16G",
+  "time": "03:00:00",
+  "parallel": 5,
+  "python": ".venv-eval/bin/python",
+  "setup": "module load miniforge/26.7.2-0"
+}
