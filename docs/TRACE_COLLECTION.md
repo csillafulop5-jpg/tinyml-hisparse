@@ -13,7 +13,6 @@ By default this collects three traces, one prompt from each domain.
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
-| `--index` | Unset | Collect one dataset row instead of selecting by domain, count, and offset. |
 | `--domains` | `icl code multidoc` | Domains to include: long in-context learning, code repository understanding, and multi-document QA. |
 | `--count` | `1` | Number of prompts to collect per domain. |
 | `--offset` | `0` | Number of prompts to skip at the start of each domain. |
@@ -25,9 +24,8 @@ By default this collects three traces, one prompt from each domain.
 | `--dry-run` | Off | Print prompt IDs and output paths without starting collection. |
 
 Completed output files are skipped on reruns. Count and offset apply
-independently to every selected domain. To collect a specific dataset row,
-use `python scripts/collect_batch.py --index 0`. Rows listed in the manifest
-also have their stable IDs checked during collection.
+independently to every selected domain. The collector verifies each selected
+row against the stable ID in the manifest.
 
 ## Previous collections
 

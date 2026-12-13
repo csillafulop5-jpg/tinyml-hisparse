@@ -62,7 +62,7 @@ def prepare_prompt(tok, text, ids, target_len):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--index", type=int, required=True)
-    ap.add_argument("--expected-id")
+    ap.add_argument("--expected-id", required=True)
     ap.add_argument("--target-len", type=int, required=True)
     ap.add_argument("--steps", type=int, required=True)
     ap.add_argument("--k", type=int, required=True)
@@ -80,7 +80,7 @@ def main():
 
     tok = AutoTokenizer.from_pretrained(MODEL)
     text, info = longbench_v2_prompt(args.index)
-    if args.expected_id is not None and info["_id"] != args.expected_id:
+    if info["_id"] != args.expected_id:
         ap.error(f"LongBench row {args.index} has ID {info['_id']}, expected {args.expected_id}")
     meta = {"model": MODEL, **info}
 

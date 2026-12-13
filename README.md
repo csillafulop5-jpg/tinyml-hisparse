@@ -109,8 +109,8 @@ Step t is the token at position `prompt_len + t`. Load one with `hisim.Trace.loa
 ## Collecting new traces (GPU needed)
 
 See the [trace collection guide](docs/TRACE_COLLECTION.md) for defaults,
-historical run arguments, and the Slurm pilot. Preview one LongBench-v2 row
-with `python scripts/collect_batch.py --index 0 --dry-run`.
+historical run arguments, and the Slurm pilot. Preview the default selection
+with `python scripts/collect_batch.py --dry-run`.
 
 ## Layout
 
