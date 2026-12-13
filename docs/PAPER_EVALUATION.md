@@ -23,7 +23,7 @@ CPU evaluation itself only needs NumPy and Matplotlib; no GPU is required.
 
 ## Prepare traces
 
-Traces are stored separately from Git. **A public download link is not yet documented**; obtain the original archives from the project authors. Expected layout under your trace root:
+Traces are stored separately from Git. Download them with `bash scripts/download_traces.sh paper k-sweep` (from our [Google Drive folder](https://drive.google.com/drive/folders/1RWFgzGDhtxbVeqRs3-iZX8UfXK0cJxJ5)), which unpacks them into this layout under your trace root:
 
 ```text
 traces/
