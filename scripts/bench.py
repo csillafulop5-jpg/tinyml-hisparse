@@ -40,6 +40,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from hisim import POLICIES, Trace, simulate  # noqa: E402
+from hisim.performance import performance_rows, write_performance  # noqa: E402
 
 BASELINES = ["lru-hisparse", "belady"]
 SUITES = {"small": "traces/*_k2048_100k_*.npz", "all": "traces/*_k2048_*.npz",   # K=2048 only: never average
@@ -59,7 +60,7 @@ def load_policy_files(extra_files=()):
 
 
 # ---------------------------------------------------------------- one trace (runs in a worker)
-def run_trace(path, policies, ratios, steps, layers, seed, policy_files, progress=None, topk=None):
+def run_trace(path, policies, ratios, steps, layers, seed, policy_files, progress=None, topk=None, profile=False):
     load_policy_files(policy_files)  # workers start fresh, so register user policies again
     need_scores = any(POLICIES[p].needs_scores for p in policies)
     tr = Trace.load(path, with_scores=need_scores)
@@ -74,19 +75,21 @@ def run_trace(path, policies, ratios, steps, layers, seed, policy_files, progres
         if tr.scores is not None:
             tr.scores = tr.scores[..., :topk]
     lay = parse_layers(layers, tr.num_layers)
-    rows, t0 = [], time.time()
+    rows, perf_rows, t0 = [], [], time.time()
     short = re.split(r"_k\d+_", Path(path).stem)[-1]  # e.g. 100k_idx0
     for r in ratios:
         cap = int(round(r * tr.k))
         for p in policies:
-            res = simulate(tr, p, cap, layers=lay, seed=seed)
+            res = simulate(tr, p, cap, layers=lay, seed=seed, profile=profile)
+            if profile:
+                perf_rows.extend(performance_rows(res, path, tr.k))
             rows.append(dict(trace=Path(path).name, policy=p, capacity=cap, ratio=r,
                              topk=tr.k, mean_step_miss=res.mean_step_miss_rate(0, lay),
                              overall_miss=res.overall_miss_rate(0, lay), steps=tr.num_steps,
                              layers=layers or "all"))
             if progress is not None:
                 progress.put(f"{p} {r:g}xK {short}")
-    return path, rows, time.time() - t0, tr.prompt_len
+    return path, rows, time.time() - t0, tr.prompt_len, perf_rows
 
 
 class Status:
@@ -193,6 +196,7 @@ def main():
     ap.add_argument("--no-csv", action="store_true", help="don't save results/bench_*.csv")
     ap.add_argument("--out", help="save the CSV here instead of results/bench_<suite>_<time>.csv")
     ap.add_argument("--list", action="store_true", help="list traces and policies, then exit")
+    ap.add_argument("--perf-out", help="save per-step policy timing and metadata bytes to this CSV")
     args = ap.parse_args()
     os.chdir(ROOT)
 
@@ -235,7 +239,7 @@ def main():
     with mp.Manager() as mgr, ProcessPoolExecutor(max_workers=args.jobs) as ex:
         progress = mgr.Queue()
         futs = {ex.submit(run_trace, t, policies, ratios, steps, args.layers, args.seed, args.policy_file,
-                          progress, args.topk) for t in traces}
+                          progress, args.topk, bool(args.perf_out)) for t in traces}
         while futs:
             try:  # one message per finished (policy, ratio) run
                 status.tick(progress.get(timeout=1.0))
@@ -243,8 +247,8 @@ def main():
                 status.draw()  # keep the clock moving
             for f in [f for f in futs if f.done()]:
                 futs.remove(f)
-                path, rows, dt, plen = f.result()
-                results[path] = (rows, plen)
+                path, rows, dt, plen, perf_rows = f.result()
+                results[path] = (rows, plen, perf_rows)
                 status.log(f"  done: {Path(path).name}  ({dt:.0f}s)")
         while not progress.empty():
             status.tick(progress.get())
@@ -252,7 +256,7 @@ def main():
 
     all_rows = []
     for path in traces:  # stable order
-        rows, plen = results[path]
+        rows, plen, _ = results[path]
         all_rows += rows
         miss = {(r["policy"], r["ratio"]): r["mean_step_miss"] for r in rows}
         print_table(f"{Path(path).stem}   (prompt {plen:,} tokens, {rows[0]['steps']} steps)",
@@ -267,6 +271,10 @@ def main():
     if steps and steps < 1000:
         print(f"\nnote: only {steps} steps. Cold-start misses weigh more, so absolute miss rates are higher than "
               "with all 1000 steps.\nCompare policies against each other (gap closed).")
+
+    if args.perf_out:
+        write_performance(args.perf_out, (row for path in traces for row in results[path][2]))
+        print(f"saved performance metrics to {args.perf_out}")
 
     if not args.no_csv:
         out = Path(args.out).resolve() if args.out else \
