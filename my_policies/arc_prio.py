@@ -1,5 +1,5 @@
 """arc-prio: the PriorityCache version of ARC, kept as an expert for the shadow-cache
-policies (CASHS, lecar-vote, lecar-all). main's my_policies/arc.py is now a full Cache
+policies (CASHS, lecar-vote). main's my_policies/arc.py is now a full Cache
 (PR #5) with no victim_priority, so it can't rank another cache's eviction candidates.
 This file is the earlier PriorityCache ARC, unchanged except for its registered name, so
 all numbers reported for those policies stay exactly the same.

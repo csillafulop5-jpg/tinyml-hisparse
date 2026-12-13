@@ -1,10 +1,9 @@
-"""lecar-shadow: the lecar-all idea with an exact learning signal.
+"""CASHS: experts vote on evictions, weighted by their misses in their own shadow caches.
 
-lecar-all-v2 learns from would-evict guesses made on the *real* cache. That signal barely
-separates the good experts (they'd mostly evict the same tokens) and moved weight away from
-attention-recency even though it is the best expert alone. Here each expert instead runs its
-own full shadow cache next to the real one (same selections, its own contents, its own
-evictions), so its actual miss count at every step is known.
+Each expert runs its own full shadow cache next to the real one (same selections, its own
+contents, its own evictions), so its actual miss count at every step is known. (The earlier
+lecar-all policies instead learned from would-evict guesses made on the *real* cache, a
+signal that barely separated the good experts.)
 
 Per step t (per layer):
   1. Expert j's loss is a discounted miss rate: L_j <- gamma * L_j + misses_j(t) / |sel(t)|,
