@@ -110,52 +110,6 @@ python scripts/summarize.py results/engaging.csv
 
 This prints one row per trace next to the paper's numbers. "LRU removes" and "Bel removes" are the fraction of the 1×K misses each policy eliminates at 2×K. That normalization is the fairest comparison across models; absolute miss rates depend on the model's attention.
 
-## Collect the LongBench 100k cohorts
-
-From the checkout root, use the Python environment set up above. The batch
-runner uses Qwen3-4B-Thinking-2507 with native RoPE, oracle Top-K, recorded
-scores, and 1,000 decode steps by default. It reads the dataset row indices and
-stable IDs from the [frozen prompt order](longbench_100k_order.tsv). See the
-[README](../README.md#collecting-new-traces-gpu-needed) for the collection arguments.
-
-Preview the exact rows and output names without a GPU:
-
-```bash
-python scripts/collect_batch.py --domains icl code --count 30 --k 512 1024 4096 --dry-run
-```
-
-Run a small pilot on Engaging with one prompt and 10 decode steps:
-
-```bash
-mkdir -p logs
-TRACE_PYTHON="$PWD/.venv/bin/python" sbatch --partition=mit_normal_gpu \
-  --gres=gpu:l40s:1 --time=01:00:00 --output=logs/%x-%j.out \
-  scripts/collect_traces.sbatch --domains code --count 1 \
-  --k 4096 --steps 10 --out-dir traces/pilot
-```
-
-For a full Engaging run, use the same submission with the collection arguments from the README. Omit the pilot step and output directory overrides. Adjust the wall time to the number of traces.
-Use `--domains`, `--count`, `--offset`, and `--k` to split long runs into
-nonoverlapping submissions. Count and offset are applied separately per
-domain. Completed outputs are skipped on reruns. The job log prints the Git
-commit and every planned trace. Load your site's Python module before
-submitting if your virtual environment depends on it.
-
-On a machine with a GPU outside Slurm, call the runner directly:
-
-```bash
-python scripts/collect_batch.py --domains code --count 1 \
-  --k 4096 --steps 10 --out-dir traces/pilot
-```
-
-To prepare a new 100k cohort, run
-`python scripts/prepare_longbench_manifest.py --out new_order.tsv` and pass
-`--manifest new_order.tsv` to the batch runner. The generator tokenizes each
-candidate with the collector's prompt formatting and retains prompts that
-reach at least 90,000 tokens after preparation. Use
-`--prior-order docs/longbench_100k_order.tsv` to keep the published rows first
-within each domain when preparing an expanded manifest.
-
 ## 4. Copy traces back (Mac)
 
 ```bash

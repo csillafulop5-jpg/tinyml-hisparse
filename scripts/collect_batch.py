@@ -16,16 +16,19 @@ DOMAINS = {
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, default=ROOT / "docs/longbench_100k_order.tsv")
-    parser.add_argument("--domains", nargs="+", choices=DOMAINS, required=True)
-    parser.add_argument("--count", type=int, required=True, help="number of prompts per domain")
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument("--manifest", type=Path, default=ROOT / "docs/longbench_100k_order.tsv",
+                        help="ordered LongBench-v2 prompt manifest")
+    parser.add_argument("--domains", nargs="+", choices=DOMAINS, default=list(DOMAINS),
+                        help="domains to collect")
+    parser.add_argument("--count", type=int, default=1, help="number of prompts per domain")
     parser.add_argument("--offset", type=int, default=0, help="skip this many prompts per domain")
-    parser.add_argument("--k", type=int, nargs="+", required=True, help="collection K values")
+    parser.add_argument("--k", type=int, nargs="+", default=[2048], help="collection K values")
     parser.add_argument("--steps", type=int, default=1000, help="decode steps (override for pilots)")
-    parser.add_argument("--target-len", type=int, default=100000)
-    parser.add_argument("--out-dir", type=Path, default=ROOT / "traces")
-    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--target-len", type=int, default=100000, help="target input length in tokens")
+    parser.add_argument("--out-dir", type=Path, default=ROOT / "traces", help="output directory")
+    parser.add_argument("--dry-run", action="store_true", help="print the collection plan without running it")
     args = parser.parse_args()
 
     count = args.count

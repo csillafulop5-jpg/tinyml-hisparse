@@ -115,25 +115,6 @@ python scripts/collect_traces.py --model Qwen/Qwen3-4B-Thinking-2507 --longbench
     --target-len 100000 --steps 1000 --method oracle --k 2048 --record-scores --out traces/NAME.npz
 ```
 
-### LongBench-v2 trace collections
-
-The batch runner uses the [frozen prompt order](docs/longbench_100k_order.tsv).
-Both collections targeted 100,000 input tokens and ran 1,000 decode steps.
-Count and offset are applied per domain.
-
-| Collection | Arguments to `scripts/collect_batch.py` |
-|---|---|
-| K=2048 archives | `--domains icl code multidoc --count 40 --offset 0 --k 2048 --steps 1000` |
-| K sweep | `--domains icl code --count 30 --offset 0 --k 512 1024 4096 --steps 1000` |
-
-The local K=2048 archives match the manifest. The K sweep row records the
-reported collection settings with the default offset. Its original files
-still need to be checked against the manifest.
-
-Append `--dry-run` to preview the trace plan without a GPU. The
-[batch collection guide](docs/ENGAGING.md#collect-the-longbench-100k-cohorts)
-includes Slurm and direct Python commands.
-
 Other options:
 - `--method quest --page-size 16`: page-level Quest instead of oracle (then use `--layers 2-35`, since Quest keeps layers 0–1 dense).
 - `--per-kv-head`: one cache per KV head.
