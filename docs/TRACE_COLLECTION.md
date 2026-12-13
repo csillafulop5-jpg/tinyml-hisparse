@@ -20,7 +20,7 @@ By default this collects three traces, one prompt from each domain.
 | `--steps` | `1000` | Number of decode steps per trace. |
 | `--target-len` | `100000` | Target input length in tokens before decoding. |
 | `--manifest` | `docs/longbench_100k_order.tsv` | Ordered prompt rows with stable dataset IDs. |
-| `--out-dir` | `traces/` | Output directory. Runs with a non-default step count include it in the filename. |
+| `--out-dir` | `traces/`, or `traces/pilot/` for fewer than 1,000 steps | Override the output directory. Non-default step counts appear in filenames as `_s<STEPS>`. |
 | `--dry-run` | Off | Print prompt IDs and output paths without starting collection. |
 
 Completed output files are skipped on reruns. Count and offset apply
@@ -51,8 +51,7 @@ This pilot runs one prompt at K=4096 for 10 decode steps.
 mkdir -p logs
 TRACE_PYTHON="$PWD/.venv/bin/python" sbatch --partition=mit_normal_gpu \
   --gres=gpu:l40s:1 --time=01:00:00 --output=logs/%x-%j.out \
-  scripts/collect_traces.sbatch --domains code --k 4096 --steps 10 \
-  --out-dir traces/pilot
+  scripts/collect_traces.sbatch --domains code --k 4096 --steps 10
 ```
 
 The wrapper passes arguments to the Python runner and logs the source commit.
