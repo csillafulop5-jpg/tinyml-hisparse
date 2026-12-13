@@ -40,11 +40,11 @@ offline optimum (Bélády).
 | To … | Run | Details |
 |---|---|---|
 | Reproduce the main results on all 120 traces | `bash scripts/download_traces.sh paper` then `bash scripts/run_all.sh --skip-collection` | [docs/RUN_ALL.md](docs/RUN_ALL.md) |
+| Reproduce CASHS miss rates and performance tradeoff evaluations | `python scripts/bench.py --add CASHS CASHS-rank` for miss rates, `bash scripts/CASHS_performance_tradeoff.sh` for the figure | [CASHS reproduction guide](docs/CASHS.md#reproduce-the-cashs-results) |
 | Compare policies across cache sizes, K and τ | `bash scripts/download_traces.sh paper k-sweep` then `bash scripts/run_all.sh --experiment capacity --trace-root traces --out results/capacity_run` (or `k-sweep`, `tau`) | [docs/PAPER_EVALUATION.md](docs/PAPER_EVALUATION.md) |
 | Context length, performance over decode steps, CASHS expert weights | part of `run_all.sh` | [experiments/README.md](experiments/README.md) |
 | Collect new traces (needs a GPU) | `python scripts/collect_batch.py …`, or `bash scripts/run_all.sh` without `--skip-collection` | [docs/TRACE_COLLECTION.md](docs/TRACE_COLLECTION.md), [docs/ENGAGING.md](docs/ENGAGING.md) |
 | Benchmark a policy, or write your own | `python scripts/bench.py --add <policy>` | [docs/BENCHMARK.md](docs/BENCHMARK.md), [my_policies/README.md](my_policies/README.md) |
-| Profile policy CPU time and memory | `bash scripts/CASHS_performance_tradeoff.sh` | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 
 Reference for the config-driven evaluation: [docs/EVALUATION.md](docs/EVALUATION.md),
 [docs/EXPERIMENT_INTERFACE.md](docs/EXPERIMENT_INTERFACE.md), [docs/SLURM_EVALUATION.md](docs/SLURM_EVALUATION.md),
