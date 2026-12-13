@@ -6,8 +6,6 @@ simulator for **GPU KV-cache replacement policies in Top-K sparse attention**, f
 S3-FIFO, …), an attention-aware policy (Attention-Recency), and **CASHS**, which combines them
 by letting each policy vote on which tokens to evict, against the offline optimum (Bélády).
 
-**Paper:** [CASHS Hits Different](TODO-link-to-paper) (MIT 6.5940, Fall 2026)
-
 ## Quickstart
 
 1. Install:
