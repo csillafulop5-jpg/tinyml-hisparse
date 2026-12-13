@@ -1,8 +1,8 @@
 #!/usr/bin/env python
-"""Log the expert weights of a lecar-all policy over time, and plot them.
+"""Log the expert weights of a CASHS-style policy (my_policies/cashs.py) over time, and plot them.
 
-    python scripts/log_weights.py                                   # lecar-all-v2, idx0 trace, 2xK, all layers
-    python scripts/log_weights.py --policy lecar-all --ratio 4 --layers 0-5
+    python scripts/log_weights.py                                   # CASHS, idx0 trace, 2xK, all layers
+    python scripts/log_weights.py --policy CASHS-rank --ratio 4 --layers 0-5
     python scripts/log_weights.py --trace traces/X.npz --out results/weights_X
 
 Writes <out>.csv (one row per layer and step: the chosen expert, -1 = no eviction, and every
@@ -29,7 +29,7 @@ from hisim.performance import performance_rows, write_performance  # noqa: E402
 DEFAULT_TRACE = ROOT / "traces" / "qwen3-4b-thinking-2507_oracle_k2048_100k_idx0.npz"
 
 
-def main(plot_weights=None, *, default_policy="lecar-all-v2", output_prefix="weights", description=__doc__):
+def main(plot_weights=None, *, default_policy="CASHS", output_prefix="weights", description=__doc__):
     ap = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--policy", default=default_policy)
     ap.add_argument("--trace", default=str(DEFAULT_TRACE))
@@ -52,7 +52,7 @@ def main(plot_weights=None, *, default_policy="lecar-all-v2", output_prefix="wei
 
     p = make_policy(args.policy, seed=args.seed)
     if not hasattr(p, "weights"):
-        sys.exit(f"{args.policy!r} doesn't log weights (only the lecar-all policies do)")
+        sys.exit(f"{args.policy!r} doesn't log weights (only the policies in my_policies/cashs.py do)")
     for name in ("gamma", "eta"):
         value = getattr(args, name)
         if value is not None:
