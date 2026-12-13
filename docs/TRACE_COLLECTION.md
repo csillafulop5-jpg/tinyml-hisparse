@@ -2,14 +2,14 @@
 
 ## 1. Overview
 
-From the repository root, collect 40 code traces at K=2048 using the paper's
+From the repository root, collect 40 traces for code domain at K=2048 using the paper's
 [prompt manifest](../longbench_100k_order.tsv):
 
 ```bash
 python scripts/collect_batch.py --domains code --count 40 --k 2048
 ```
 
-On [Engaging](ENGAGING.md), after activating the environment:
+An equivalent command to submit as a slurm job on MIT [Engaging](ENGAGING.md) can be run as follows (after activating the python environment):
 
 ```bash
 sbatch --partition=mit_normal_gpu --gres=gpu:l40s:1 \
@@ -19,14 +19,18 @@ sbatch --partition=mit_normal_gpu --gres=gpu:l40s:1 \
 Add `--dry-run` to the Python command to preview indices and output paths.
 See [Section 4](#4-preparing-a-new-prompt-manifest) to use your own prompts.
 
+By default, collection skips a trace if a nonempty file with the expected
+filename already exists in the output directory. The skip check uses the
+filename and file size. It does not inspect the file contents.
+
 ## 2. Paper trace parameters
 
 Pass the arguments below to the Python runner or after the Slurm script filename for the paper's trace collection parameters.
 
-| Collection | Arguments | Planned traces |
-| --- | --- | ---: |
-| K=2048 archives | `--domains icl code multidoc --count 40 --k 2048` | 120 |
-| K sweep (beyond K = 2048)      | `--domains icl code --count 30 --k 512 1024 4096` | 180 |
+| Collection | Arguments |
+| --- | --- |
+| K=2048 archives | `--domains icl code multidoc --count 40 --k 2048` |
+| K sweep (beyond K = 2048)      | `--domains icl code multidoc --count 30 --k 512 1024 4096` |
 
 
 ## 3. Collection parameters
@@ -67,9 +71,3 @@ The 100k target, 90% eligibility cutoff, and three domains are fixed in this
 preparation script. To recheck eligibility while preserving the paper order,
 use `--prior-order longbench_100k_order.tsv` and write to a separate TSV.
 Without that option, the script generates a fresh seeded order.
-
-## 5. Notes
-
-By default, collection skips a trace if a nonempty file with the expected
-filename already exists in the output directory. The skip check uses the
-filename and file size. It does not inspect the file contents.
