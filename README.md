@@ -19,7 +19,16 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Traces are not in git (each is several hundred MB). Collect them with the scripts below ([trace collection guide](docs/TRACE_COLLECTION.md)) or unzip a shared archive into `traces/`.
+Traces are not in git (each is several hundred MB). Download the ones from the paper from our [Google Drive folder](https://drive.google.com/drive/folders/1RWFgzGDhtxbVeqRs3-iZX8UfXK0cJxJ5) instead of collecting them:
+
+```bash
+bash scripts/download_traces.sh             # 3 traces at 100k + idx0 at 16k-128k (3 GB): enough to try everything
+bash scripts/download_traces.sh paper       # all 120 traces (52 GB)
+bash scripts/download_traces.sh k-sweep     # K = 512 / 1024 / 4096 (~108 GB; K = 4096 alone is 80 GB)
+bash scripts/download_traces.sh long        # the 5,000-step traces (6 GB)
+```
+
+Then run the experiments with `--skip-collection`. To collect new traces (needs a GPU), see the [trace collection guide](docs/TRACE_COLLECTION.md).
 
 ## Reproduce the paper
 
@@ -54,6 +63,7 @@ hisim/                 the simulator
 my_policies/           the other policies (auto-loaded), including CASHS (lecar_shadow.py)
 scripts/
   run_all.sh             runs everything for the paper
+  download_traces.sh     downloads the paper's traces from Google Drive
   bench.py               one-command benchmark
   collect_batch.py       trace collection (collect_traces.py: one trace; collect_traces.sbatch: Slurm)
   evaluate.py            config-driven capacity / K / τ evaluation
