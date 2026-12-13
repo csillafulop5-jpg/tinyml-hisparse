@@ -2,53 +2,32 @@
 
 ## 1. Overview
 
-Collect batches of LongBench-v2 traces with `scripts/collect_batch.py`. By
-default it selects dataset row indices in the order listed in
-[`longbench_100k_order.tsv`](../longbench_100k_order.tsv), the prompt manifest
-used for the paper. To collect a different set of prompts, build a manifest
-as described in [Section 4](#4-preparing-a-new-prompt-manifest).
-
-Run from the repository root with the dependencies in `requirements.txt`
-installed. This example collects 40 code prompts at K=2048:
+From the repository root, collect 40 code traces at K=2048 using the paper's
+[prompt manifest](../longbench_100k_order.tsv):
 
 ```bash
 python scripts/collect_batch.py --domains code --count 40 --k 2048
 ```
 
-Count is **per domain**. With no `--domains` argument, the same count collects
-40 prompts from each of the three default domains, for 120 traces total.
-
-On MIT Engaging, follow the [environment setup](ENGAGING.md), then submit the
-same collection arguments through Slurm:
+On [Engaging](ENGAGING.md), after activating the environment:
 
 ```bash
-mkdir -p logs
-TRACE_PYTHON="$PWD/.venv/bin/python" sbatch --partition=mit_normal_gpu \
-  --gres=gpu:l40s:1 --output=logs/%x-%j.out \
+sbatch --partition=mit_normal_gpu --gres=gpu:l40s:1 \
   scripts/collect_traces.sbatch --domains code --count 40 --k 2048
 ```
 
-Append `--dry-run` to the Python command to preview the selected indices and
-exact output paths without requesting a GPU or writing traces. For a Slurm
-pilot, use `--count 1 --steps 10`. For longer collections, adjust the wall
-time or split the work by domain, count, offset, or K. Reruns skip nonempty
-files at the planned output paths.
+Add `--dry-run` to the Python command to preview indices and output paths.
+See [Section 4](#4-preparing-a-new-prompt-manifest) to use your own prompts.
 
 ## 2. Paper trace parameters
 
-Both collections targeted 100,000 input tokens, used 1,000 decode steps, and
-started at offset 0. Pass the arguments below to the Python runner or after
-the Slurm script filename.
+Pass the arguments below to the Python runner or after the Slurm script filename for the paper's trace collection parameters.
 
 | Collection | Arguments | Planned traces |
 | --- | --- | ---: |
 | K=2048 archives | `--domains icl code multidoc --count 40 --k 2048` | 120 |
-| K sweep | `--domains icl code --count 30 --k 512 1024 4096` | 180 |
+| K sweep (beyond K = 2048)      | `--domains icl code --count 30 --k 512 1024 4096` | 180 |
 
-The three local K=2048 archives match the first 40 rows per domain in the
-manifest. The K sweep uses the reported settings and the historical
-selector's default offset. Its original archives still need to be checked
-against the manifest.
 
 ## 3. Collection parameters
 
@@ -61,7 +40,7 @@ against the manifest.
 | `--steps` | `1000` | Number of decode steps per trace. |
 | `--target-len` | `100000` | Target input length in tokens before decoding. |
 | `--manifest` | [`longbench_100k_order.tsv`](../longbench_100k_order.tsv) | TSV with dataset row indices, stable IDs, domains, and ranks. |
-| `--out-dir` | `traces/`, or `traces/pilot/` for fewer than 1,000 steps | Output directory. Non-default step counts appear in filenames as `_steps<STEPS>`. |
+| `--out-dir` | `traces/` | Output directory. Non-default step counts appear in filenames as `_steps<STEPS>`. |
 | `--dry-run` | Off | Preview prompt indices and output paths without starting collection. |
 
 ## 4. Preparing a new prompt manifest
@@ -88,3 +67,9 @@ The 100k target, 90% eligibility cutoff, and three domains are fixed in this
 preparation script. To recheck eligibility while preserving the paper order,
 use `--prior-order longbench_100k_order.tsv` and write to a separate TSV.
 Without that option, the script generates a fresh seeded order.
+
+## 5. Notes
+
+By default, collection skips a trace if a nonempty file with the expected
+filename already exists in the output directory. The skip check uses the
+filename and file size. It does not inspect the file contents.

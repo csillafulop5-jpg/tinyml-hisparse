@@ -26,10 +26,9 @@ def main():
     parser.add_argument("--count", type=int, default=1, help="number of prompts per domain")
     parser.add_argument("--offset", type=int, default=0, help="skip this many prompts per domain")
     parser.add_argument("--k", type=int, nargs="+", default=[2048], help="collection K values")
-    parser.add_argument("--steps", type=int, default=1000, help="decode steps (override for pilots)")
+    parser.add_argument("--steps", type=int, default=1000, help="decode steps per trace")
     parser.add_argument("--target-len", type=int, default=100000, help="target input length in tokens")
-    parser.add_argument("--out-dir", type=Path,
-                        help="output directory, defaults to traces/ or traces/pilot/ for short runs")
+    parser.add_argument("--out-dir", type=Path, default=ROOT / "traces", help="output directory")
     parser.add_argument("--dry-run", action="store_true", help="print the collection plan without running it")
     args = parser.parse_args()
 
@@ -60,8 +59,7 @@ def main():
     length_tag = f"{length // 1000}k" if length % 1000 == 0 else str(length)
     step_tag = "" if args.steps == 1000 else f"_steps{args.steps}"
     prefix = MODEL.split("/")[-1].lower()
-    default_out_dir = ROOT / ("traces/pilot" if args.steps < 1000 else "traces")
-    out_dir = (args.out_dir or default_out_dir).resolve()
+    out_dir = args.out_dir.resolve()
     print(f"{len(prompts)} prompts, K={budgets}, steps={args.steps}, target_len={length}",
           flush=True)
     plan = []

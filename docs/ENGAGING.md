@@ -35,8 +35,8 @@ mkdir -p logs traces results
 
 ## 2. Submit a trace collection job
 
-Use the [trace collection guide](TRACE_COLLECTION.md) for the Engaging pilot,
-Slurm submission, and historical batch arguments. The job collects trace
+Use the [trace collection guide](TRACE_COLLECTION.md) for Slurm submission and historical
+batch arguments. The job collects trace
 files. Replay them with `python scripts/bench.py` after collection.
 
 ## 4. Copy traces back (Mac)
