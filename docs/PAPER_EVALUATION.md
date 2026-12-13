@@ -82,7 +82,7 @@ python scripts/evaluate.py report --input results/capacity_run
 
 Reporting requires all planned tasks to be complete. Miss rates average steps, layers and prompts; gap closed is `100 * (LRU - policy) / (LRU - Belady)` using domain means. It is undefined when the baseline gap is zero. Tau-only runs report miss rates without baseline-relative metrics.
 
-Saved paper results: [capacity comparison](../results/integrated_capacity/REPORT.md), [matched K comparison](../results/k_capacity_summary/REPORT.md), and [tau sensitivity](../results/tau_comparison/REPORT.md). These retain the original paper-specific aggregation and figures; the generic interface currently produces domain/K miss-rate plots.
+The saved paper results (capacity comparison, matched K comparison, tau sensitivity) are no longer committed; the generic interface produces domain/K miss-rate plots.
 
 ## Further documentation
 

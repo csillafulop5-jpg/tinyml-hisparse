@@ -20,7 +20,7 @@ Evaluation is sequential to limit memory usage with larger traces.
 Choose a subset of policies or load teammates' additional files:
 
 ```bash
-python scripts/evaluate.py --policies attention-aware attention-recency --out results/evaluation_attention
+python scripts/evaluate.py --policies attention-recency --out results/evaluation_attention
 python scripts/evaluate.py --policy-file path/to/custom.py --policies custom-name --out results/evaluation_custom
 ```
 

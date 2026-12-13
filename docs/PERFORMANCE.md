@@ -46,8 +46,7 @@ same trace and cache capacity.
 | CASHS vote | 53.06 s | 54.1% | 827.20 MiB |
 | CASHS rank | 54.00 s | 56.8% | 827.20 MiB |
 
-[Per-step CSV](../results/cashs_components_performance.csv) ·
-[Performance plot](../results/cashs_components_performance.png)
+The per-step CSV and the plot are written to `results/cashs_components_performance.{csv,png}`.
 
 To profile the benchmark suite and plot one trace at 2×K, run:
 

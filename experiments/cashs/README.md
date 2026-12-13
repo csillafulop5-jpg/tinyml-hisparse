@@ -12,7 +12,6 @@ CASHS's expert weights per step. About 5 min per trace on 8 cores.
 | `summarize.py` | table of miss rate and gap closed (all traces and per domain), expert-weight plots |
 | `per_layer_cashs.py` | CASHS per (step, layer), written into `../decode_steps` result files |
 | `ctx_table.py`, `plot_ctx.py`, `plot_ctx_combined.py` | per-context-length table and plots |
-| `plot_ctx_scaled.py` | context length with the cache scaled with the context (not in the paper) |
 | `tables/` | the tables we got |
 
 ARC: these runs used the PriorityCache ARC, which is registered as `arc-prio` (`arc` is the

@@ -64,13 +64,7 @@ A run contains `experiment.json` (resolved settings, task inventory and source h
 
 Miss rate averages per-step misses/requests within layers, then layers within prompts, then prompts within a domain/K group. Improvement is LRU-HiSparse minus policy miss rate, in percentage points. Gap closed is `100 * (LRU - policy) / (LRU - Belady)` using domain means; it is undefined when the denominator is zero. A negative value means worse than LRU.
 
-Previously audited paper summaries are committed:
-
-- [Original K=2048 policy comparison](../results/integrated_capacity/REPORT.md)
-- [Matched-prompt K comparison](../results/k_capacity_summary/REPORT.md)
-- [Tau parameter comparison](../results/tau_comparison/REPORT.md)
-
-These reports retain their historical aggregation and figures. The new interface reuses the same simulator and policies; its generic report does not yet replace every paper-specific plotting script. To redraw the two enlarged gap figures from committed CSVs:
+The audited paper summaries (K=2048 policy comparison, matched-prompt K comparison, tau comparison) are no longer committed. The new interface reuses the same simulator and policies; its generic report does not yet replace every paper-specific plotting script. To redraw the two enlarged gap figures from the saved summary CSVs (`results/integrated_capacity/averages.csv`, `results/k_capacity_summary/cross_domain.csv`):
 
 ```bash
 python scripts/plot_integrated_gap.py

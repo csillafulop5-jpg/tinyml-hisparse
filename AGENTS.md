@@ -22,7 +22,7 @@ MIT 6.5940 project. Goal: find GPU KV-cache replacement policies for Top-K spars
 - Policies must be vectorized numpy. A full run calls `update` 1,000 × 36 times per (trace, ratio); per-element Python loops over 2,048 ids make a full suite take hours. Current speed: ~5 s per policy, ratio and trace.
 - Don't commit traces (`*.npz`, ~430 MB each, gitignored). They are shared via a Drive zip (`scripts/pack_traces.sh`).
 - Before reporting numbers, use the full 1,000 steps (no `--steps`). Short runs inflate miss rates because of cold start.
-- Run `pytest -q` after touching `hisim/` (~80 tests, ~5 s). `tests/test_golden.py` pins exact miss counts of every policy; `python scripts/check_baseline.py` compares full-trace miss rates with `results/baseline/`. Any difference after a refactor is a behaviour change.
+- Run `pytest -q` after touching `hisim/` (~80 tests, ~5 s). `tests/test_golden.py` pins exact miss counts of every policy; any difference after a refactor is a behaviour change.
 
 ## Reference numbers (2×K unless noted; three 100k traces averaged)
 - Ours (Qwen3-4B-Thinking-2507, oracle): 1×K 33.0%, LRU 19.1%, Bélády 12.5%, LRU 4×K 11.4%.

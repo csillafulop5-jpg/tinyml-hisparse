@@ -8,7 +8,6 @@ tokens selected in the last W = 10/25/50/75/100/150 steps). About 25 s per trace
 |---|---|
 | `per_trace.py` | one trace → `<out-dir>/<domain>/<trace>.npz` |
 | `job.sbatch` | Slurm array, one task per trace |
-| `rerun_policy.py` | add or recompute one policy in existing result files |
 | `../cashs/per_layer_cashs.py` | add CASHS / CASHS-rank per (step, layer) to these result files |
 | `plot_combined.py` | miss rate and working set over decode steps, averaged over traces; correlations; `summary_<r>xK.csv` |
 | `plot_pooled.py` | example trace, and miss rate / gap closed grouped by working set size (`--side`: the paper figure) |

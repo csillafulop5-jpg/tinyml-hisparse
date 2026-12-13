@@ -114,7 +114,7 @@ fi
 # Phase 2. Benchmark CASHS variants and their component policies
 echo "Phase 2 â€” Benchmark CASHS variants and components"
 # bench.py always includes lru-hisparse and belady.
-python3 scripts/bench.py "${benchmark_traces[@]}" \
+python3 scripts/bench.py "${benchmark_traces[@]}" --ratios 1 1.5 2 4 \
     --add CASHS CASHS-rank attention-recency LeCar lfu lru-2 s3-fifo arc-prio
 
 # Phase 3. Generate the idx0 cache access and performance tradeoff figure for CASHS
