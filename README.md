@@ -79,7 +79,6 @@ scripts/
 experiments/           additional experiments: context length, decode steps, CASHS expert weights
 configs/               configs for the capacity, K and τ evaluations
 docs/                  guides
-results/               reference results (baseline/ is checked by scripts/check_baseline.py)
 tests/                 pytest (`pytest -q`)
 longbench_100k_order.tsv   the LongBench-v2 prompts used for the traces
 ```

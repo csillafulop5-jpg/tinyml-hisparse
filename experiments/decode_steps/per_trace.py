@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "experiments"))
 from domains import domain_of  # noqa: E402
 
-POLICIES = ["lru-hisparse", "belady", "lfu", "lru-2", "arc", "s3-fifo", "LeCar", "attention-recency", "ar-a50-d99-t100"]
+POLICIES = ["lru-hisparse", "belady", "lfu", "lru-2", "arc", "s3-fifo", "LeCar", "attention-recency"]
 _TRACE = None
 
 
