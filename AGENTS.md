@@ -10,7 +10,7 @@ MIT 6.5940 project. Goal: find GPU KV-cache replacement policies for Top-K spars
 - Metric: mean per-step miss rate (`SimResult.mean_step_miss_rate`). Headline comparison: "gap closed" = (LRU − policy)/(LRU − Bélády) at 2×K, with LRU = `lru-hisparse`.
 
 ## Where things are
-- `scripts/bench.py`: main entry point. `--suite small` (default: `traces/*_100k_*.npz`, 3 traces), `all` (7 traces) or `long` (the 5,000-step `_s5000_` traces, which `small`/`all` skip); `--add NAME...`, `--all-policies`, `--steps N`, `--traces FILES`, `--policy-file F.py`, `--jobs`, `--topk N` (truncate to the top N per step, exact for oracle traces), `--out PATH`. Always runs `lru-hisparse` and `belady`, ratios 1, 2, 4. Writes `results/bench_*.csv`.
+- `scripts/bench.py`: main entry point. `--suite small` (default: `traces/*_100k_*.npz`, 3 traces), or `all` (7 traces); both skip long-decode `_steps<N>` traces; `--add NAME...`, `--all-policies`, `--steps N`, `--traces FILES`, `--policy-file F.py`, `--jobs`, `--topk N` (truncate to the top N per step, exact for oracle traces), `--out PATH`. Always runs `lru-hisparse` and `belady`, ratios 1, 2, 4. Writes `results/bench_*.csv`.
 - New policies go in `my_policies/<name>.py` (auto-imported, `_*.py` skipped). Template: `my_policies/_template.py`. Don't edit `hisim/` to add a policy.
 - `hisim/cache.py` holds `Cache` and `PriorityCache`. `hisim/policies.py` holds `@register` and the built-ins. `hisim/simulator.py` holds `simulate(trace, policy, capacity)`. `hisim/trace.py` holds `Trace.load(path, with_scores=...)`.
 - `scripts/run_sim.py` is the older single-trace CLI. `scripts/summarize.py` reads `run_sim` CSVs.

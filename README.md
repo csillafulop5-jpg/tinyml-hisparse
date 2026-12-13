@@ -23,8 +23,8 @@ offline optimum (Bélády).
    bash scripts/download_traces.sh
    ```
 
-   Larger sets: `paper` (all 120 traces, 52 GB), `k-sweep` (K = 512 / 1024 / 4096, ~108 GB) and `long`
-   (the 5,000-step traces, 6 GB), e.g. `bash scripts/download_traces.sh paper`.
+   Larger sets: `paper` (all 120 traces, 52 GB) and `k-sweep` (K = 512 / 1024 / 4096, ~108 GB),
+   e.g. `bash scripts/download_traces.sh paper`.
 
 3. Run everything on them (CPU only, no GPU needed):
 
