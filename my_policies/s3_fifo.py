@@ -44,7 +44,7 @@ class S3FIFO(PriorityCache):
     def victim_priority(self, t, units):
         """Side-effect-free ranking of `units` (lower = evicted first), in the order
         select_victims would evict them. Used when S3-FIFO votes as an expert in
-        lecar-shadow / lecar-vote; its own cache still evicts with select_victims."""
+        CASHS / lecar-vote (my_policies/cashs.py); its own cache still evicts with select_victims."""
         q, c, o = self.queue[units], self.credit[units].astype(np.float64), self.order[units]
         big = 2.0 * (self.clock + 1)             # > clock + any order value
         band = 5 * big                           # > any main rank (credit <= 3)

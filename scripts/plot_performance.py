@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from hisim.performance import MEMORY_FIELDS  # noqa: E402
-from my_policies.lecar_shadow import CASHS  # noqa: E402
+from my_policies.cashs import CASHS  # noqa: E402
 
 POLICY_COLORS = {
     "attention-recency": "#d55e00",

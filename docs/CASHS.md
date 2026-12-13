@@ -4,7 +4,7 @@ CASHS lets several replacement policies vote on which tokens to evict from the G
 
 | Policy | Vote | Code |
 |---|---|---|
-| `CASHS` | approval: each policy votes for the tokens it would evict | [my_policies/lecar_shadow.py](../my_policies/lecar_shadow.py) |
+| `CASHS` | approval: each policy votes for the tokens it would evict | [my_policies/cashs.py](../my_policies/cashs.py) |
 | `CASHS-rank` | rank-sum: each policy ranks every candidate token | same file |
 
 ```bash
