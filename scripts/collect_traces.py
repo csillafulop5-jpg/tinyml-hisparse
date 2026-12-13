@@ -141,6 +141,10 @@ def main():
                                temperature=TEMPERATURE, top_p=TOP_P, suppress_eos=True,
                                eos_ids=eos, seed=SEED, meta=meta)
     trace.meta["generated_text_head"] = tok.decode(gen[:300])
+    trace.meta["generated_text"] = tok.decode(gen)
+    think_end = tok.convert_tokens_to_ids("</think>")
+    if isinstance(think_end, int) and think_end in gen and think_end != tok.unk_token_id:
+        trace.meta["think_end_step"] = gen.index(think_end)
     out.parent.mkdir(parents=True, exist_ok=True)
     if use_default_out:
         with TemporaryDirectory(prefix=".collect-", dir=out.parent) as stage:
@@ -151,6 +155,38 @@ def main():
         trace.save(out)
     print("wrote", out, trace.summary())
     print("generation starts with:", json.dumps(trace.meta["generated_text_head"][:300]))
+    print_ending(trace.meta)
+    txt = out.with_suffix(".txt")
+    txt.write_text(readable_text(tok, gen, trace.meta))
+    print("wrote", txt)
+
+
+def print_ending(meta, threshold=0.5):
+    """Where the model finished thinking and where it wanted to stop (EOS was blocked)."""
+    print("thinking ends (</think>) at step:", meta.get("think_end_step", "never"))
+    top1 = meta.get("eos_top1_steps", [])
+    probs = meta.get("eos_prob", [])
+    high = [t for t, p in enumerate(probs) if p >= threshold]
+    print(f"EOS was the most likely token at {len(top1)} steps; first: {top1[0] if top1 else 'never'}")
+    print(f"EOS probability >= {threshold}: {len(high)} steps; first: {high[0] if high else 'never'}")
+
+
+def readable_text(tok, gen, meta, block=250):
+    """The generated text in blocks of `block` steps, each headed by its step range and EOS signal,
+    so a stretch of the text can be matched to the per-step plots."""
+    probs = meta.get("eos_prob", [])
+    top1 = set(meta.get("eos_top1_steps", []))
+    lines = [f"model: {meta.get('model')}   LongBench-v2 #{meta.get('index')}   steps: {len(gen)}",
+             f"thinking ends (</think>) at step: {meta.get('think_end_step', 'never')}",
+             f"EOS most likely at steps: {sorted(top1)[:50]}{' ...' if len(top1) > 50 else ''}", ""]
+    for a in range(0, len(gen), block):
+        b = min(a + block, len(gen))
+        p = max(probs[a:b]) if probs else float("nan")
+        n = sum(1 for t in range(a, b) if t in top1)
+        lines.append(f"===== steps {a}-{b - 1}   max EOS prob {p:.3f}   EOS most likely at {n} steps =====")
+        lines.append(tok.decode(gen[a:b]))
+        lines.append("")
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":

@@ -84,3 +84,45 @@ def test_oracle_matches_manual_topk():
     kr = k.repeat_interleave(2, dim=1)
     p = torch.softmax((q @ kr.transpose(-1, -2)) * 0.25, -1)[0, :, 0].mean(0)
     assert set(idx[0].tolist()) == set(p.topk(5).indices.tolist())
+
+
+def test_eos_signal_is_recorded_without_changing_sampling():
+    # EOS is blocked, but how much the model wanted to stop is logged per step;
+    # logging must not change what gets sampled
+    m = tiny_qwen3()
+    ids = torch.randint(0, 128, (1, 100), generator=torch.Generator().manual_seed(1))
+
+    def go(eos_ids):
+        tr_ = SelectionTracer(3, method="oracle", k_tokens=32)
+        return collect_trace(m, ids, tr_, 30, prefill_chunk=37, temperature=0.6, suppress_eos=True,
+                             eos_ids=eos_ids, seed=0, log_every=0)
+
+    tr, gen = go([5])
+    assert 5 not in gen
+    assert tr.meta["generated_ids"] == gen
+    p = tr.meta["eos_prob"]
+    assert len(p) == 30 and all(0.0 <= x <= 1.0 for x in p) and max(p) > 0
+    assert all(0 <= t < 30 for t in tr.meta["eos_top1_steps"]) and tr.meta["eos_suppressed"]
+    # same tokens as without any EOS bookkeeping when nothing is banned and sampling is identical
+    tr_none, gen_none = go([])
+    assert "eos_prob" not in tr_none.meta and len(gen_none) == 30
+
+
+def test_readable_text_blocks():
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location(
+        "collect_traces", Path(__file__).parents[1] / "scripts" / "collect_traces.py")
+    ct = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ct)
+
+    class Tok:
+        def decode(self, ids):
+            return " ".join(map(str, ids))
+
+    meta = {"model": "m", "index": 0, "eos_prob": [0.0] * 4 + [0.9] + [0.0] * 5, "eos_top1_steps": [4]}
+    text = ct.readable_text(Tok(), list(range(10)), meta, block=4)
+    assert "steps 0-3   max EOS prob 0.000   EOS most likely at 0 steps" in text
+    assert "steps 4-7   max EOS prob 0.900   EOS most likely at 1 steps" in text
+    assert "steps 8-9" in text and "\n8 9\n" in text

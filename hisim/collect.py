@@ -203,10 +203,16 @@ def collect_trace(model, input_ids: torch.Tensor, tracer: SelectionTracer, decod
         t_prefill = time.time() - t0
 
         generated = []
+        eos = sorted({int(e) for e in eos_ids})
+        eos_prob, eos_top1 = [], []  # read-only: how much the model wanted to stop at each step
         tracer.active = True
         t1 = time.time()
         for t in range(decode_steps):
-            nxt = _sample(logits[0].float(), temperature, top_p, eos_ids if suppress_eos else (), gen)
+            lg = logits[0].float()
+            if eos:  # measured before _sample bans EOS; doesn't touch the sampling RNG
+                eos_prob.append(float(torch.softmax(lg / max(temperature, 1e-6), -1)[eos].sum()))
+                eos_top1.append(int(lg.argmax()) in eos)
+            nxt = _sample(lg, temperature, top_p, eos_ids if suppress_eos else (), gen)
             generated.append(nxt)
             out = model(input_ids=torch.tensor([[nxt]], device=device), past_key_values=cache,
                         use_cache=True)
@@ -226,6 +232,14 @@ def collect_trace(model, input_ids: torch.Tensor, tracer: SelectionTracer, decod
     meta.update(method=tracer.method, k_units=tracer.k_units, page_size=tracer.page_size,
                 share_across_heads=tracer.share, apply_sparse=tracer.apply_sparse,
                 prefill_seconds=round(t_prefill, 2), decode_seconds=round(t_decode, 2))
+    meta["generated_ids"] = [int(x) for x in generated]
+    if eos:
+        # eos_prob[t]: probability (at the sampling temperature, before top-p) that step t's token
+        # would have been end-of-sequence; eos_top1_steps: steps where it was the most likely token.
+        # With suppress_eos, everything after the first such step is generated past the model's end.
+        meta["eos_prob"] = [round(p, 5) for p in eos_prob]
+        meta["eos_top1_steps"] = [t for t, top in enumerate(eos_top1) if top]
+        meta["eos_suppressed"] = bool(suppress_eos)
     trace = Trace(selected, prompt_len=P, unit_size=tracer.page_size, scores=scores, meta=meta)
     return trace, generated
 
