@@ -2,6 +2,35 @@
 
 A trace-driven simulator for **GPU KV-cache replacement policies in Top-K sparse attention**, following HiSparse ([paper](https://arxiv.org/abs/2608.07009), §4.3).
 
+## Trace Collection Overview
+
+From the repository root, collect 40 code traces at K=2048 using the paper's
+[prompt manifest](longbench_100k_order.tsv):
+
+```bash
+python scripts/collect_batch.py --domains code --count 40 --k 2048
+```
+
+On MIT [Engaging](docs/ENGAGING.md), run this after activating the Python environment:
+
+```bash
+sbatch --partition=mit_normal_gpu --gres=gpu:l40s:1 \
+  scripts/collect_traces.sbatch --domains code --count 40 --k 2048
+```
+
+Add `--dry-run` to the Python command to preview indices and output paths.
+
+On reruns, collection skips nonempty files that match the expected output filenames.
+
+For the paper collections, pass these arguments to either command. Both use 100,000 input tokens, 1,000 decode steps, and offset 0. Count applies per domain.
+
+| Collection | Arguments |
+| --- | --- |
+| K=2048 archives | `--domains icl code multidoc --count 40 --k 2048` |
+| K sweep (beyond K = 2048) | `--domains icl code multidoc --count 30 --k 512 1024 4096` |
+
+See [TRACE_COLLECTION.md](docs/TRACE_COLLECTION.md) for all parameters and how to prepare a new prompt manifest.
+
 ## The setup in 30 seconds
 
 - At every decode step, each layer selects the **K = 2048** most important past tokens and attends only to those.
@@ -105,12 +134,6 @@ Each `.npz` file contains:
 - `meta`: JSON with `prompt_len`, model, args, etc.
 
 Step t is the token at position `prompt_len + t`. Load one with `hisim.Trace.load(path)`.
-
-## Collecting new traces (GPU needed)
-
-See the [trace collection guide](docs/TRACE_COLLECTION.md) for defaults,
-historical run arguments, and Slurm commands. Preview the default selection
-with `python scripts/collect_batch.py --dry-run`.
 
 ## Layout
 
