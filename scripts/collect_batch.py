@@ -6,7 +6,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from collect_traces import MODEL
+from collect_traces import DEFAULT_K, DEFAULT_STEPS, DEFAULT_TARGET_LEN, trace_filename
 
 ROOT = Path(__file__).resolve().parents[1]
 DOMAINS = {
@@ -25,9 +25,9 @@ def main():
                         help="domains to collect")
     parser.add_argument("--count", type=int, default=1, help="number of prompts per domain")
     parser.add_argument("--offset", type=int, default=0, help="skip this many prompts per domain")
-    parser.add_argument("--k", type=int, nargs="+", default=[2048], help="collection K values")
-    parser.add_argument("--steps", type=int, default=1000, help="decode steps per trace")
-    parser.add_argument("--target-len", type=int, default=100000, help="target input length in tokens")
+    parser.add_argument("--k", type=int, nargs="+", default=[DEFAULT_K], help="collection K values")
+    parser.add_argument("--steps", type=int, default=DEFAULT_STEPS, help="decode steps per trace")
+    parser.add_argument("--target-len", type=int, default=DEFAULT_TARGET_LEN, help="target input length in tokens")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "traces", help="output directory")
     parser.add_argument("--dry-run", action="store_true", help="print the collection plan without running it")
     args = parser.parse_args()
@@ -56,9 +56,6 @@ def main():
         parser.error("manifest contains duplicate row indices in the selected cohort")
 
     length = args.target_len
-    length_tag = f"{length // 1000}k" if length % 1000 == 0 else str(length)
-    step_tag = "" if args.steps == 1000 else f"_steps{args.steps}"
-    prefix = MODEL.split("/")[-1].lower()
     out_dir = args.out_dir.resolve()
     print(f"{len(prompts)} prompts, K={budgets}, steps={args.steps}, target_len={length}",
           flush=True)
@@ -66,7 +63,7 @@ def main():
     for k in budgets:
         for row in prompts:
             index = row["index"]
-            out = out_dir / f"{prefix}_oracle_k{k}_{length_tag}{step_tag}_idx{index}.npz"
+            out = out_dir / trace_filename(index, length, args.steps, k)
             print(f"K={k} index={index} id={row['_id']} -> {out}", flush=True)
             plan.append((k, row, out))
     if args.dry_run:

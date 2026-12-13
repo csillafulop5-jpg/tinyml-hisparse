@@ -1,4 +1,15 @@
-# hisparse-sim
+# CASHS Hits Different
+
+TODOs:
+1. update readme -- make sure has clearly
+    - how to collect traces
+    - how to run experiments on traces
+    - how to run cashs stuff (if differs from general experiemnts)
+    - put extra documentation in docs/
+    - clear layout of repo description
+2. Clean repo:
+    - remove stale results, files, draft code. etc; Also check code for extra stuff tht was never used / ran on
+3. Add paper and potentially a link to traces (google drive?)
 
 A trace-driven simulator for **GPU KV-cache replacement policies in Top-K sparse attention**, following HiSparse ([paper](https://arxiv.org/abs/2608.07009), §4.3).
 
@@ -95,47 +106,9 @@ Built-in policies: `lru`, `lru-hisparse` (within a step, hits rank above new mis
 
 Ideas to try: frequency/recency mixes (LRFU, ARC, 2Q), decayed attention-score sums, and learned reuse prediction from recency, frequency, score and position.
 
-## Current results
-
-Our results are averaged over the three 100k traces. The LRU and Bélády results come from `python scripts/bench.py --suite all --all-policies`, and the LeCaR result comes from `python scripts/bench.py --add LeCar`.
-
-| | 1×K | LRU 2×K | LeCaR 2×K | Bélády 2×K | LRU 4×K | LRU removes | Bélády removes |
-|---|---|---|---|---|---|---|---|
-| **Ours** (Qwen3-4B, oracle Top-K) | 33.0% | 19.1% | 18.67% | 12.5% | 11.4% | 42% | 62% |
-| **Paper** (GLM-5.1, DSA) | ~30% | 13.4% | — | 8.2% | 6.7% | 55% | 73% |
-
-At 2×K, LeCaR beat `lru-hisparse` on all three 100k traces, lowering the average miss rate by 0.47 percentage points and closing 7.1% of the gap to Bélády.
-
-- The ordering matches the paper on every trace: Bélády < LRU < Random < FIFO.
-- Qwen's selections are less reusable than GLM-5.1's, so absolute rates are higher.
-- Across the 7 traces, `lru-hisparse` is only slightly better than plain `lru`, and `lfu` is worse than LRU (gap closed −12%).
-- Best online policy so far (three 100k traces, 2×K): `arc` 18.62% vs. `lru-hisparse` 19.14% (gap closed +7.9%). ARC variants, three-list policies and a write-up of what we learned are on the `arc-all` branch (`results/POLICY_SUMMARY.md`).
-- The miss rate rises with context length: LRU 2×K goes from 10.9% at 16k to 22.6% at 128k.
-
-## Traces
-
-There are 7 traces, all Qwen3-4B-Thinking-2507 with native 256k RoPE (no YaRN):
-- oracle Top-K (exact attention, one selection shared by all heads in a layer, like DSA)
-- K = 2048, 1,000 decode steps, scores included
-- about 430 MB each; the file prefix is `qwen3-4b-thinking-2507_oracle_k2048_`
-
-| File suffix | Prompt (LongBench-v2) |
-|---|---|
-| `100k_idx0` | #0, translation (in-context learning) |
-| `100k_idx2` | #2, government multi-document QA |
-| `100k_idx7` | #7, code-repository QA |
-| `16k_idx0` `32k_idx0` `64k_idx0` `128k_idx0` | #0 truncated to other lengths |
-
-Traces are not in git. Share them with `bash scripts/pack_traces.sh`, which writes `hisparse_traces.zip` (pass e.g. `100k` to include only matching traces). File names contain `_yarn` only if YaRN was used. `traces_old/` is local and holds earlier Qwen3-1.7B traces; its 64k and 100k traces used YaRN, which inflated their miss rates.
-
-Each `.npz` file contains:
-- `selected`: int32 `[T, L, 1, K]`
-- `scores`: float32, same shape
-- `meta`: JSON with `prompt_len`, model, args, etc.
-
-Step t is the token at position `prompt_len + t`. Load one with `hisim.Trace.load(path)`.
-
 ## Layout
+
+TODO: edit to filetree format for clarity?
 
 ```
 scripts/bench.py      one-command benchmark          my_policies/      your policies (auto-loaded)

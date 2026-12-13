@@ -23,6 +23,18 @@ By default, collection skips a trace if a nonempty file with the expected
 filename already exists in the output directory. The skip check uses the
 filename and file size. It does not inspect the file contents.
 
+### Collect one trace by index
+
+Use `collect_traces.py` with a LongBench-v2 dataset row index. This reads
+the row directly from the dataset without using the prompt manifest.
+
+```bash
+python scripts/collect_traces.py --index 260
+```
+
+This uses K=2048, a 100,000-token target, and 1,000 decode steps. You can pass
+`--out` to specify an output path.
+
 ## 2. Paper trace parameters
 
 Pass the arguments below to the Python runner or after the Slurm script filename for the paper's trace collection parameters.
@@ -71,3 +83,18 @@ The 100k target, 90% eligibility cutoff, and three domains are fixed in this
 preparation script. To recheck eligibility while preserving the paper order,
 use `--prior-order longbench_100k_order.tsv` and write to a separate TSV.
 Without that option, the script generates a fresh seeded order.
+
+## 5. Trace file format
+
+Each collected `.npz` trace contains:
+
+| Field | Format | Contents |
+| --- | --- | --- |
+| `selected` | `int32[T, L, 1, K]` | Selected token IDs for each decode step and layer. Unused entries are padded with `-1`. |
+| `scores` | `float32[T, L, 1, K]` | Selection scores in the same order as the token IDs. |
+| `meta` | JSON string | Actual prompt length, dataset row and stable ID, model, and collection settings. |
+
+`T` is the number of decode steps, `L` is the number of layers, and the
+singleton dimension is the selection group shared across attention heads.
+Decode step `t` corresponds to token position `prompt_len + t`.
+Load a trace with `hisim.Trace.load(path)`.
