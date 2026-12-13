@@ -106,9 +106,9 @@ Built-in policies: `lru`, `lru-hisparse` (within a step, hits rank above new mis
 
 Ideas to try: frequency/recency mixes (LRFU, ARC, 2Q), decayed attention-score sums, and learned reuse prediction from recency, frequency, score and position.
 
-## Analysis
+## Additional experiments
 
-The code behind the paper's analysis sections is in [analysis/](analysis/README.md):
+The code for the paper's additional experiments (beyond the main policy comparison) is in [analysis/](analysis/README.md):
 
 - `analysis/cashs/`: CASHS and the individual policies per trace, CASHS expert weights over decode steps, and the effect of context length (one prompt truncated to 16K-128K tokens).
 - `analysis/decode_steps/`: miss rate and working set size over decode steps, and miss rate grouped by working set size.
