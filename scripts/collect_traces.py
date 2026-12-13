@@ -43,15 +43,31 @@ def longbench_v2_prompt(index, min_len_chars=0):
     if min_len_chars:
         ds = ds.filter(lambda x: len(x["context"]) >= min_len_chars)
     ex = ds[index]
-    prompt = (
+    return format_longbench_prompt(ex), {
+        "dataset": "THUDM/LongBench-v2", "index": index, "_id": ex["_id"],
+        "domain": ex["domain"], "length": ex["length"],
+    }
+
+
+def format_longbench_prompt(ex):
+    return (
         "Please read the following text and answer the question below.\n\n<text>\n"
         f"{ex['context'].strip()}\n</text>\n\n"
         f"What is the correct answer to this question: {ex['question'].strip()}\n"
         f"Choices:\n(A) {ex['choice_A']}\n(B) {ex['choice_B']}\n(C) {ex['choice_C']}\n(D) {ex['choice_D']}\n\n"
         "Think step by step, then format your answer as \"The correct answer is (insert answer here)\"."
     )
-    return prompt, {"dataset": "THUDM/LongBench-v2", "index": index, "_id": ex["_id"],
-                    "domain": ex["domain"], "length": ex["length"]}
+
+
+def prepare_prompt(tok, text, ids, target_len, *, chat_template=True, thinking=True):
+    budget = target_len - 64
+    if len(ids) > budget:
+        half = budget // 2
+        text = tok.decode(ids[:half]) + tok.decode(ids[-half:])
+    if chat_template and tok.chat_template:
+        text = tok.apply_chat_template([{"role": "user", "content": text}], tokenize=False,
+                                       add_generation_prompt=True, enable_thinking=thinking)
+    return text
 
 
 def main():
@@ -61,6 +77,7 @@ def main():
     src.add_argument("--prompt-file", help="plain-text prompt")
     src.add_argument("--longbench-v2", action="store_true", help="use a LongBench-v2 example")
     ap.add_argument("--index", type=int, default=0, help="LongBench-v2 example index (after length filter)")
+    ap.add_argument("--expected-id", help="verify the stable LongBench-v2 ID at --index")
     ap.add_argument("--target-len", type=int, default=16384,
                     help="truncate the prompt (middle truncation) to this many tokens")
     ap.add_argument("--min-prompt-frac", type=float, default=0.9,
@@ -87,6 +104,9 @@ def main():
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
+    if args.expected_id is not None and not args.longbench_v2:
+        ap.error("--expected-id requires --longbench-v2")
+
     from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
     device = pick_device(args.device)
@@ -100,17 +120,14 @@ def main():
         meta["prompt_file"] = args.prompt_file
     else:
         text, info = longbench_v2_prompt(args.index)
+        if args.expected_id is not None and info["_id"] != args.expected_id:
+            ap.error(f"LongBench row {args.index} has ID {info['_id']}, expected {args.expected_id}")
         meta.update(info)
 
     # middle-truncate the raw text to target length (LongBench convention), then template
     ids = tok(text, add_special_tokens=False).input_ids
-    budget = args.target_len - 64
-    if len(ids) > budget:
-        half = budget // 2
-        text = tok.decode(ids[:half]) + tok.decode(ids[-half:])
-    if not args.no_chat_template and tok.chat_template:
-        text = tok.apply_chat_template([{"role": "user", "content": text}], tokenize=False,
-                                       add_generation_prompt=True, enable_thinking=not args.no_thinking)
+    text = prepare_prompt(tok, text, ids, args.target_len, chat_template=not args.no_chat_template,
+                          thinking=not args.no_thinking)
     input_ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids
     print(f"prompt tokens: {input_ids.shape[1]}")
     if input_ids.shape[1] < args.min_prompt_frac * args.target_len:

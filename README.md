@@ -115,6 +115,8 @@ python scripts/collect_traces.py --model Qwen/Qwen3-4B-Thinking-2507 --longbench
     --target-len 100000 --steps 1000 --method oracle --k 2048 --record-scores --out traces/NAME.npz
 ```
 
+For the 100k batches, use `python scripts/collect_batch.py longbench-40 --dry-run` or `longbench-30 --dry-run` to preview the prompts and collection K values. The [batch collection guide](docs/ENGAGING.md#collect-the-longbench-100k-cohorts) includes Slurm and direct Python commands.
+
 Other options:
 - `--method quest --page-size 16`: page-level Quest instead of oracle (then use `--layers 2-35`, since Quest keeps layers 0–1 dense).
 - `--per-kv-head`: one cache per KV head.
