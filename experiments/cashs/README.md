@@ -8,6 +8,7 @@ CASHS's expert weights per step. About 5 min per trace on 8 cores.
 |---|---|
 | `per_trace.py` | one trace → `<out-dir>/<domain>/<trace>.npz` |
 | `job.sbatch` | Slurm array, one task per trace |
+| `plot_weights.py` | CASHS expert weights over decode steps (paper figure) |
 | `summarize.py` | table of miss rate and gap closed (all traces and per domain), expert-weight plots |
 | `per_layer_cashs.py` | CASHS per (step, layer), written into `../decode_steps` result files |
 | `ctx_table.py`, `plot_ctx.py`, `plot_ctx_combined.py` | per-context-length table and plots |

@@ -6,7 +6,7 @@
 Writes <out-dir>/<domain>/<trace name>.npz with
   "<policy>@<ratio>": miss rate per (step, layer), float32 [T, L]
   "ws<W>"           : distinct tokens the layer selected in the last W steps, [T, L] (NaN for t < W-1)
-  plus domain, index, prompt_len. The domain is the trace's parent folder (code / icl / multidoc).
+  plus domain, index, prompt_len. The domain (code / icl / multidoc) is the trace's parent folder, or looked up in the prompt manifest.
 """
 
 import argparse
@@ -21,6 +21,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]   # repo root: hisim/ and my_policies/
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "experiments"))
+from domains import domain_of  # noqa: E402
 
 POLICIES = ["lru-hisparse", "belady", "lfu", "lru-2", "arc", "s3-fifo", "LeCar", "attention-recency", "ar-a50-d99-t100"]
 _TRACE = None
@@ -83,7 +85,8 @@ def main():
     args = ap.parse_args()
 
     path = Path(args.trace)
-    out = Path(args.out_dir) / path.parent.name / path.name
+    domain = domain_of(path)
+    out = Path(args.out_dir) / domain / path.name
     if out.exists():
         print("already done:", out)
         return
@@ -95,7 +98,7 @@ def main():
     tr = Trace.load(str(path), with_scores=False)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".tmp.npz")
-    np.savez(tmp, **res, domain=path.parent.name, index=int(tr.meta.get("index", -1)),
+    np.savez(tmp, **res, domain=domain, index=int(tr.meta.get("index", -1)),
              prompt_len=tr.prompt_len, k=tr.k)
     tmp.rename(out)                          # only complete files get the final name
     print(f"wrote {out} ({time.time() - t0:.0f} s)")
