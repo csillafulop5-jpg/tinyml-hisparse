@@ -119,3 +119,27 @@ class AttentionRecency(PriorityCache):
             self.alpha * attention
             + (1 - self.alpha) * recency
         )
+
+
+@register("attention-recency-tau100")
+class AttentionRecencyTau100(AttentionRecency):
+    """Explicit sweep configuration: alpha=0.5, decay=0.99, tau=100.
+
+    Separate name preserves the identity of existing attention-recency results.
+    These parameters are fixed, independent of valid environment overrides.
+    """
+
+    def reset(self, n_units, stream, new_units, scores):
+        super().reset(n_units, stream, new_units, scores)
+        self.alpha = 0.5
+        self.decay = 0.99
+        self.tau = 100.0
+
+
+@register("attention-recency-tau50")
+class AttentionRecencyTau50(AttentionRecencyTau100):
+    """Fixed comparison configuration: alpha=0.5, decay=0.99, tau=50."""
+
+    def reset(self, n_units, stream, new_units, scores):
+        super().reset(n_units, stream, new_units, scores)
+        self.tau = 50.0

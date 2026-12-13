@@ -1,0 +1,52 @@
+{
+  "name": "capacity",
+  "traces": {
+    "root": "traces",
+    "expected_k": 2048,
+    "expected_steps": 1000,
+    "groups": [
+      {
+        "domain": "code",
+        "pattern": "longbench-100k-k2048-1000steps-code/code/*.npz",
+        "expected_count": 40
+      },
+      {
+        "domain": "icl",
+        "pattern": "longbench-100k-k2048-1000steps-icl/icl/*.npz",
+        "expected_count": 40
+      },
+      {
+        "domain": "multidoc",
+        "pattern": "longbench-100k-k2048-1000steps-multidoc/multidoc/*.npz",
+        "expected_count": 40
+      }
+    ]
+  },
+  "evaluation": {
+    "policies": [
+      "lru-hisparse",
+      "belady",
+      "lfu",
+      "lru-2",
+      "arc",
+      "s3-fifo",
+      "LeCar",
+      "attention-recency"
+    ],
+    "cache_ratios": [
+      1,
+      1.5,
+      2,
+      3,
+      4
+    ],
+    "seed": 0,
+    "policy_parameters": {
+      "attention-recency": {
+        "alpha": 0.5,
+        "decay": 0.99,
+        "tau": 50
+      }
+    }
+  }
+}

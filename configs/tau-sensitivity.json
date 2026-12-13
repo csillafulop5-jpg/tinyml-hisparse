@@ -1,0 +1,40 @@
+{
+  "name": "tau-sensitivity-k2048",
+  "traces": {
+    "root": "traces",
+    "expected_k": 2048,
+    "expected_steps": 1000,
+    "groups": [
+      {
+        "domain": "code",
+        "pattern": "longbench-100k-k2048-1000steps-code/code/*.npz",
+        "expected_count": 40
+      },
+      {
+        "domain": "icl",
+        "pattern": "longbench-100k-k2048-1000steps-icl/icl/*.npz",
+        "expected_count": 40
+      },
+      {
+        "domain": "multidoc",
+        "pattern": "longbench-100k-k2048-1000steps-multidoc/multidoc/*.npz",
+        "expected_count": 40
+      }
+    ]
+  },
+  "evaluation": {
+    "policies": [
+      "attention-recency-tau50",
+      "attention-recency-tau100"
+    ],
+    "cache_ratios": [
+      1,
+      1.5,
+      2,
+      3,
+      4
+    ],
+    "seed": 0
+  },
+  "description": "Original 120-prompt K=2048 cohort: fixed alpha=0.5 and decay=0.99; compare tau=50 and tau=100."
+}

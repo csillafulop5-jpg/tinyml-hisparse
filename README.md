@@ -1,16 +1,5 @@
 # CASHS Hits Different
 
-TODOs:
-1. update readme -- make sure has clearly
-    - how to collect traces
-    - how to run experiments on traces
-    - how to run cashs stuff (if differs from general experiemnts)
-    - put extra documentation in docs/
-    - clear layout of repo description
-2. Clean repo:
-    - remove stale results, files, draft code. etc; Also check code for extra stuff tht was never used / ran on
-3. Add paper and potentially a link to traces (google drive?)
-
 A trace-driven simulator for **GPU KV-cache replacement policies in Top-K sparse attention**, following HiSparse ([paper](https://arxiv.org/abs/2608.07009), §4.3).
 
 Run the main experiment workflow from the repository root with
@@ -30,6 +19,24 @@ straight to benchmarking and plotting:
 ```sh
 bash scripts/run_all.sh --idx-only --skip-collection
 ```
+
+## Policy capacity, K, and tau experiments
+
+For the paper's cross-domain policy comparisons and hyperparameter sensitivity,
+use the config-driven CPU evaluator. It works locally without a GPU or Engaging:
+
+```bash
+python -m pip install -r requirements-eval.txt
+python scripts/evaluate.py run --config configs/capacity.json --trace-root traces --out results/capacity_run --workers 1
+```
+
+The [evaluation guide](docs/PAPER_EVALUATION.md) describes the required trace layout,
+configs for capacity, collected K=512/1024/2048/4096, and tau=50/100, and the CSV,
+Markdown and plot outputs. Use `--dry-run` to validate inputs or `--resume` to
+continue an interrupted run. [Slurm submission](docs/SLURM_EVALUATION.md) is optional.
+This complements the collection/CASHS workflow above and uses the same simulator.
+The capacity and K configs compare the eight individual policies; CASHS remains
+in the existing run-all workflow.
 
 ## Trace Collection Overview
 
