@@ -8,7 +8,7 @@ Re-run this whenever you change code locally:
 
 ```bash
 rsync -av --exclude .venv --exclude traces --exclude __pycache__ \
-  /Users/csillafulop/MIT/Fall2026/6.5940/hisparse-sim/ csilla@orcd-login.mit.edu:~/hisparse-sim/
+  /path/to/hisparse-sim/ <kerb>@orcd-login.mit.edu:~/hisparse-sim/
 ```
 
 ## 1. One-time setup (login node)
@@ -42,8 +42,8 @@ files. Replay them with `python scripts/bench.py` after collection.
 ## 4. Copy traces back (Mac)
 
 ```bash
-rsync -av csilla@orcd-login.mit.edu:~/hisparse-sim/traces/ \
-  /Users/csillafulop/MIT/Fall2026/6.5940/hisparse-sim/traces/
+rsync -av <kerb>@orcd-login.mit.edu:~/hisparse-sim/traces/ \
+  /path/to/hisparse-sim/traces/
 ```
 
 Then benchmark locally with `python scripts/bench.py` (see the README). Note that traces on Engaging made before the naming change still have `_noyarn` in their names; locally they were renamed without it. Only `_yarn` marks YaRN traces now.

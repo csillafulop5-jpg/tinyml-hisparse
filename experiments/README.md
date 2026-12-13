@@ -1,4 +1,4 @@
-# Analysis code for the paper
+# Additional experiments
 
 Everything here uses the repo's `hisim/` and `my_policies/`, so the numbers match `scripts/bench.py`.
 The traces are not in git (see `docs/TRACE_COLLECTION.md`); the scripts expect them in folders named
