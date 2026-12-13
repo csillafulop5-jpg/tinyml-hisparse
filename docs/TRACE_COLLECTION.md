@@ -19,7 +19,7 @@ By default this collects three traces, one prompt from each domain.
 | `--k` | `2048` | Top-K values to collect. Each value produces a separate trace for every prompt. |
 | `--steps` | `1000` | Number of decode steps per trace. |
 | `--target-len` | `100000` | Target input length in tokens before decoding. |
-| `--manifest` | `docs/longbench_100k_order.tsv` | Ordered prompt rows with stable dataset IDs. |
+| `--manifest` | [`longbench_100k_order.tsv`](../longbench_100k_order.tsv) | Ordered prompt rows with stable dataset IDs. |
 | `--out-dir` | `traces/`, or `traces/pilot/` for fewer than 1,000 steps | Override the output directory. Non-default step counts appear in filenames as `_steps<STEPS>`. |
 | `--dry-run` | Off | Print prompt IDs and output paths without starting collection. |
 
@@ -66,6 +66,6 @@ python scripts/prepare_longbench_manifest.py --out new_order.tsv
 ```
 
 The generator keeps prompts whose prepared input reaches at least 90,000
-tokens. Pass `--prior-order docs/longbench_100k_order.tsv` to retain the
+tokens. Pass `--prior-order longbench_100k_order.tsv` to retain the
 published rows first within each domain. To collect from the new order, pass
 `--manifest new_order.tsv` to the batch runner.

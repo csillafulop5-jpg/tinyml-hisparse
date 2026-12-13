@@ -19,7 +19,7 @@ DOMAINS = {
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    parser.add_argument("--manifest", type=Path, default=ROOT / "docs/longbench_100k_order.tsv",
+    parser.add_argument("--manifest", type=Path, default=ROOT / "longbench_100k_order.tsv",
                         help="ordered LongBench-v2 prompt manifest")
     parser.add_argument("--domains", nargs="+", choices=DOMAINS, default=list(DOMAINS),
                         help="domains to collect")
