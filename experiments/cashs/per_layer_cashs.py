@@ -3,7 +3,7 @@
 
     python per_layer_cashs.py RESULTS_DIR TRACE_ROOT [--policies CASHS CASHS-rank] [--ratio 2] [--jobs 10]
 
-RESULTS_DIR holds <domain>/<trace>.npz (e.g. analysis/decode_steps/results); each gets a
+RESULTS_DIR holds <domain>/<trace>.npz (e.g. experiments/decode_steps/results); each gets a
 "<policy>@<ratio>" entry of shape [T, L], like the other policies there.
 """
 import argparse

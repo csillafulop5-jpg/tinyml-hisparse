@@ -108,11 +108,11 @@ Ideas to try: frequency/recency mixes (LRFU, ARC, 2Q), decayed attention-score s
 
 ## Additional experiments
 
-The code for the paper's additional experiments (beyond the main policy comparison) is in [analysis/](analysis/README.md):
+The code for the paper's additional experiments (beyond the main policy comparison) is in [experiments/](experiments/README.md):
 
-- `analysis/cashs/`: CASHS and the individual policies per trace, CASHS expert weights over decode steps, and the effect of context length (one prompt truncated to 16K-128K tokens).
-- `analysis/decode_steps/`: miss rate and working set size over decode steps, and miss rate grouped by working set size.
-- `analysis/long_decode/`: 5,000-step traces, showing why we use 1,000 decode steps.
+- `experiments/cashs/`: CASHS and the individual policies per trace, CASHS expert weights over decode steps, and the effect of context length (one prompt truncated to 16K-128K tokens).
+- `experiments/decode_steps/`: miss rate and working set size over decode steps, and miss rate grouped by working set size.
+- `experiments/long_decode/`: 5,000-step traces, showing why we use 1,000 decode steps.
 
 Each folder has a README with the commands and the paper figures it makes.
 
