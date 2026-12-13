@@ -61,8 +61,6 @@ Add `--dry-run` to validate inputs without running simulations. Add `--resume` t
 
 **Matched K-sweep inputs:** populate each domain/K folder with the same 30 prompt IDs across all four K values. In particular, use the matched 30-prompt subset of the original 40 K=2048 traces. The capacity config still uses all 40 original traces per domain. You can change a group's `pattern` to point to an existing folder instead of renaming or copying files. Renaming a folder does not change the collected K.
 
-**Current paper-reproduction limits:** exact prompt-ID filtering and combined paper plotting are still to be consolidated. Counts/K/steps are checked, but prompt identities and archive checksums are not yet enforced. Use the original cohorts, not arbitrary replacement traces.
-
 ## Outputs
 
 ```text
