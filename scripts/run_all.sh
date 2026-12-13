@@ -79,7 +79,7 @@ if [[ -n "$experiment" ]]; then
         command=(run --workers "$workers")
     fi
     exec "${PYTHON:-python3}" scripts/evaluate.py "${command[@]}" \
-        --config "$config" --trace-root "$trace_root" --out "$out" "${extra[@]}"
+        --config "$config" --trace-root "$trace_root" --out "$out" ${extra[@]+"${extra[@]}"}
 fi
 "$experiment_options" && fail "Evaluation options require --experiment"
 

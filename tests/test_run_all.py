@@ -58,7 +58,8 @@ def test_existing_skip_collection_workflow(runner):
     assert result.returncode == 0, result.stderr
     assert calls[0] == "scripts/bench.py"
     assert "CASHS" in calls and "CASHS-rank" in calls
-    assert calls[-1] == "performance"
+    assert "performance" in calls
+    assert_paper_figures(calls, calls.index("performance"))
 
 
 def test_default_workflow_still_collects_and_benchmarks(runner):
@@ -67,4 +68,14 @@ def test_default_workflow_still_collects_and_benchmarks(runner):
     assert calls[0] == "scripts/collect_batch.py"
     assert "scripts/bench.py" in calls
     assert "scripts/evaluate.py" not in calls
-    assert calls[-1] == "performance"
+    assert "performance" in calls
+    assert_paper_figures(calls, calls.index("performance"))
+
+
+def assert_paper_figures(calls, after):
+    # Phases 4-6 (the additional-experiment figures) run after the performance plot
+    rest = calls[after + 1:]
+    for script in ("experiments/decode_steps/per_trace.py", "experiments/cashs/per_layer_cashs.py",
+                   "experiments/decode_steps/plot_pooled.py", "experiments/cashs/plot_weights.py",
+                   "experiments/cashs/plot_ctx_combined.py"):
+        assert script in rest, script
