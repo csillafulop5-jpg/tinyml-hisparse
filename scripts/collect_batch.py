@@ -6,8 +6,9 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from collect_traces import MODEL
+
 ROOT = Path(__file__).resolve().parents[1]
-MODEL = "Qwen/Qwen3-4B-Thinking-2507"
 DOMAINS = {
     "icl": "Long In-context Learning",
     "code": "Code Repository Understanding",
@@ -20,6 +21,7 @@ def main():
                                      formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--manifest", type=Path, default=ROOT / "docs/longbench_100k_order.tsv",
                         help="ordered LongBench-v2 prompt manifest")
+    parser.add_argument("--index", type=int, help="collect one LongBench-v2 row instead of a domain slice")
     parser.add_argument("--domains", nargs="+", choices=DOMAINS, default=list(DOMAINS),
                         help="domains to collect")
     parser.add_argument("--count", type=int, default=1, help="number of prompts per domain")
@@ -42,16 +44,24 @@ def main():
 
     with args.manifest.open(encoding="utf-8-sig", newline="") as manifest:
         rows = list(csv.DictReader(manifest, delimiter="\t"))
-    prompts = []
-    for domain in domains:
-        group = sorted(
-            (row for row in rows if row["domain"] == DOMAINS[domain]),
-            key=lambda row: int(row["domain_rank"]),
-        )
-        selected = group[args.offset:args.offset + count]
-        if len(selected) != count:
-            parser.error(f"{domain}: requested {count} prompts after offset {args.offset}, found {len(selected)}")
-        prompts.extend(selected)
+    if args.index is None:
+        prompts = []
+        for domain in domains:
+            group = sorted(
+                (row for row in rows if row["domain"] == DOMAINS[domain]),
+                key=lambda row: int(row["domain_rank"]),
+            )
+            selected = group[args.offset:args.offset + count]
+            if len(selected) != count:
+                parser.error(f"{domain}: requested {count} prompts after offset {args.offset}, found {len(selected)}")
+            prompts.extend(selected)
+    else:
+        if args.index < 0:
+            parser.error("index must be nonnegative")
+        index = str(args.index)
+        prompts = [row for row in rows if row["index"] == index]
+        if not prompts:
+            prompts = [{"index": index, "_id": None}]
     if len({row["index"] for row in prompts}) != len(prompts):
         parser.error("manifest contains duplicate row indices in the selected cohort")
 
@@ -68,7 +78,8 @@ def main():
         for row in prompts:
             index = row["index"]
             out = out_dir / f"{prefix}_oracle_k{k}_{length_tag}{step_tag}_idx{index}.npz"
-            print(f"K={k} index={index} id={row['_id']} -> {out}", flush=True)
+            prompt_id = row["_id"] or "(resolve from dataset)"
+            print(f"K={k} index={index} id={prompt_id} -> {out}", flush=True)
             plan.append((k, row, out))
     if args.dry_run:
         return
@@ -80,12 +91,14 @@ def main():
             continue
         with TemporaryDirectory(prefix=".collect-", dir=out_dir) as stage:
             temporary = Path(stage) / out.name
-            subprocess.run([
-                sys.executable, str(ROOT / "scripts/collect_traces.py"), "--model", MODEL,
-                "--longbench-v2", "--index", row["index"], "--expected-id", row["_id"],
-                "--target-len", str(length), "--steps", str(args.steps), "--method", "oracle",
-                "--k", str(k), "--record-scores", "--prefill-chunk", "4096", "--out", str(temporary),
-            ], check=True)
+            command = [
+                sys.executable, str(ROOT / "scripts/collect_traces.py"), "--index", row["index"],
+                "--target-len", str(length), "--steps", str(args.steps), "--k", str(k),
+                "--out", str(temporary),
+            ]
+            if row["_id"] is not None:
+                command.extend(["--expected-id", row["_id"]])
+            subprocess.run(command, check=True)
             if temporary.stat().st_size == 0:
                 raise RuntimeError(f"Collector wrote an empty trace: {temporary}")
             temporary.replace(out)

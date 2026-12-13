@@ -4,7 +4,8 @@ import csv
 from pathlib import Path
 from random import Random
 
-from collect_batch import DOMAINS, MODEL
+from collect_batch import DOMAINS
+from collect_traces import MODEL, format_longbench_prompt, prepare_prompt
 
 
 def main():
@@ -16,7 +17,6 @@ def main():
 
     from datasets import load_dataset
     from transformers import AutoTokenizer
-    from collect_traces import format_longbench_prompt, prepare_prompt
 
     prior = {}
     if args.prior_order:

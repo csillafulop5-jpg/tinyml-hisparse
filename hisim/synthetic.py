@@ -1,7 +1,7 @@
 """Synthetic Top-K traces with tunable temporal locality.
 
 Useful for unit tests and for developing policies before real traces exist. Real
-traces (scripts/collect_traces.py) should be used for any reported number.
+traces (scripts/collect_batch.py) should be used for any reported number.
 """
 
 from __future__ import annotations

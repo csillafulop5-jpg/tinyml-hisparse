@@ -14,7 +14,7 @@ MIT 6.5940 project. Goal: find GPU KV-cache replacement policies for Top-K spars
 - New policies go in `my_policies/<name>.py` (auto-imported, `_*.py` skipped). Template: `my_policies/_template.py`. Don't edit `hisim/` to add a policy.
 - `hisim/cache.py` holds `Cache` and `PriorityCache`. `hisim/policies.py` holds `@register` and the built-ins. `hisim/simulator.py` holds `simulate(trace, policy, capacity)`. `hisim/trace.py` holds `Trace.load(path, with_scores=...)`.
 - `scripts/run_sim.py` is the older single-trace CLI. `scripts/summarize.py` reads `run_sim` CSVs.
-- `scripts/collect_traces.py` collects traces (GPU). The cluster workflow is in `docs/ENGAGING.md` (`engaging_collect.sbatch`, `engaging_sweep.sh`).
+- `scripts/collect_batch.py` collects traces (GPU). See `docs/TRACE_COLLECTION.md` for the Slurm workflow.
 
 ## Rules
 - Online policies must use only information up to step t (`sel`, `hit`, `scores`, `new_unit` passed to `access`/`update`, plus their own state). Reading `stream[t+1:]` in `reset` is cheating; only `belady` (`offline = True`) may.

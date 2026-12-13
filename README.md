@@ -108,18 +108,9 @@ Step t is the token at position `prompt_len + t`. Load one with `hisim.Trace.loa
 
 ## Collecting new traces (GPU needed)
 
-Only needed for new models, prompts or selectors. Follow [docs/ENGAGING.md](docs/ENGAGING.md) on the MIT Engaging cluster: copy-paste commands, about 15 min per trace on an L40S. The core command:
-
-```bash
-python scripts/collect_traces.py --model Qwen/Qwen3-4B-Thinking-2507 --longbench-v2 --index 0 \
-    --target-len 100000 --steps 1000 --method oracle --k 2048 --record-scores --out traces/NAME.npz
-```
-
-Other options:
-- `--method quest --page-size 16`: page-level Quest instead of oracle (then use `--layers 2-35`, since Quest keeps layers 0–1 dense).
-- `--per-kv-head`: one cache per KV head.
-- `--apply-sparse`: generate with sparse attention (default: dense, only logging the selection).
-- `--yarn 4`: needed only for models with a native 32k context, such as Qwen3-1.7B.
+See the [trace collection guide](docs/TRACE_COLLECTION.md) for defaults,
+historical run arguments, and the Slurm pilot. Preview one LongBench-v2 row
+with `python scripts/collect_batch.py --index 0 --dry-run`.
 
 ## Layout
 
@@ -127,6 +118,6 @@ Other options:
 scripts/bench.py      one-command benchmark          my_policies/      your policies (auto-loaded)
 hisim/policies.py     built-in policies              hisim/simulator.py cache replay + metrics
 hisim/trace.py        Trace load/save                hisim/collect.py   attention hook for collection
-scripts/collect_traces.py, run_sim.py (single-trace CLI), summarize.py, pack_traces.sh, engaging_*.sh
+scripts/collect_batch.py, collect_traces.sbatch, run_sim.py, summarize.py, pack_traces.sh
 docs/ENGAGING.md      cluster guide                  tests/            pytest (15 tests, ~5 s)
 ```

@@ -130,7 +130,7 @@ def simulate(trace: Trace, policy: str | Cache, capacity: int, layers: list[int]
     cache = make_policy(policy, seed=seed) if isinstance(policy, str) else policy
     if cache.needs_scores and trace.scores is None:
         raise ValueError(f"policy {cache.name!r} needs scores, but this trace has none; "
-                         "re-collect it with scripts/collect_traces.py --record-scores")
+                         "re-collect it with scripts/collect_batch.py")
     T, L, H = trace.num_steps, trace.num_layers, trace.num_groups
     layers = list(range(L)) if layers is None else layers
     misses = np.zeros((T, L, H), dtype=np.int64)
