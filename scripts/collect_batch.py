@@ -57,7 +57,7 @@ def main():
 
     length = args.target_len
     length_tag = f"{length // 1000}k" if length % 1000 == 0 else str(length)
-    step_tag = "" if args.steps == 1000 else f"_s{args.steps}"
+    step_tag = "" if args.steps == 1000 else f"_steps{args.steps}"
     prefix = MODEL.split("/")[-1].lower()
     default_out_dir = ROOT / ("traces/pilot" if args.steps < 1000 else "traces")
     out_dir = (args.out_dir or default_out_dir).resolve()
