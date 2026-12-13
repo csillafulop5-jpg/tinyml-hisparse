@@ -114,23 +114,14 @@ This prints one row per trace next to the paper's numbers. "LRU removes" and "Be
 
 From the checkout root, use the Python environment set up above. The batch
 runner uses Qwen3-4B-Thinking-2507 with native RoPE, oracle Top-K, recorded
-scores, and 1,000 decode steps by default.
-
-| Preset | Prompts | Collection K | Traces |
-| --- | --- | --- | --- |
-| `longbench-40` | First 40 per domain for ICL, code, and multi-document QA | 2048 | 120 |
-| `longbench-30` | First 30 per domain for ICL and code | 512, 1024, 4096 | 180 |
-
-The [frozen prompt order](longbench_100k_order.tsv) supplies the dataset row
-indices and stable IDs. The K=2048 preset matches the three saved archives.
-The K sweep follows the recorded 30-per-domain recipe. Its original trace
-files need to be checked against the manifest.
+scores, and 1,000 decode steps by default. It reads the dataset row indices and
+stable IDs from the [frozen prompt order](longbench_100k_order.tsv). See the
+[README](../README.md#collecting-new-traces-gpu-needed) for the collection arguments.
 
 Preview the exact rows and output names without a GPU:
 
 ```bash
-python scripts/collect_batch.py longbench-40 --dry-run
-python scripts/collect_batch.py longbench-30 --dry-run
+python scripts/collect_batch.py --domains icl code --count 30 --k 512 1024 4096 --dry-run
 ```
 
 Run a small pilot on Engaging with one prompt and 10 decode steps:
@@ -139,12 +130,11 @@ Run a small pilot on Engaging with one prompt and 10 decode steps:
 mkdir -p logs
 TRACE_PYTHON="$PWD/.venv/bin/python" sbatch --partition=mit_normal_gpu \
   --gres=gpu:l40s:1 --time=01:00:00 --output=logs/%x-%j.out \
-  scripts/collect_traces.sbatch longbench-30 --domains code --count 1 \
+  scripts/collect_traces.sbatch --domains code --count 1 \
   --k 4096 --steps 10 --out-dir traces/pilot
 ```
 
-For a full Engaging run, use the same submission with your chosen preset and
-omit the pilot overrides. Adjust the wall time to the number of traces.
+For a full Engaging run, use the same submission with the collection arguments from the README. Omit the pilot step and output directory overrides. Adjust the wall time to the number of traces.
 Use `--domains`, `--count`, `--offset`, and `--k` to split long runs into
 nonoverlapping submissions. Count and offset are applied separately per
 domain. Completed outputs are skipped on reruns. The job log prints the Git
@@ -154,7 +144,7 @@ submitting if your virtual environment depends on it.
 On a machine with a GPU outside Slurm, call the runner directly:
 
 ```bash
-python scripts/collect_batch.py longbench-30 --domains code --count 1 \
+python scripts/collect_batch.py --domains code --count 1 \
   --k 4096 --steps 10 --out-dir traces/pilot
 ```
 

@@ -1,4 +1,4 @@
-"""Collect a named LongBench-v2 trace cohort on one GPU."""
+"""Collect LongBench-v2 traces on one GPU."""
 import argparse
 import csv
 from pathlib import Path
@@ -13,30 +13,24 @@ DOMAINS = {
     "code": "Code Repository Understanding",
     "multidoc": "Multi-Document QA",
 }
-PRESETS = {
-    "longbench-40": (40, ("icl", "code", "multidoc"), (2048,)),
-    "longbench-30": (30, ("icl", "code"), (512, 1024, 4096)),
-}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("preset", choices=PRESETS)
     parser.add_argument("--manifest", type=Path, default=ROOT / "docs/longbench_100k_order.tsv")
-    parser.add_argument("--domains", nargs="+", choices=DOMAINS)
-    parser.add_argument("--count", type=int, help="number of prompts per domain")
+    parser.add_argument("--domains", nargs="+", choices=DOMAINS, required=True)
+    parser.add_argument("--count", type=int, required=True, help="number of prompts per domain")
     parser.add_argument("--offset", type=int, default=0, help="skip this many prompts per domain")
-    parser.add_argument("--k", type=int, nargs="+", help="override the preset's collection K values")
+    parser.add_argument("--k", type=int, nargs="+", required=True, help="collection K values")
     parser.add_argument("--steps", type=int, default=1000, help="decode steps (override for pilots)")
     parser.add_argument("--target-len", type=int, default=100000)
     parser.add_argument("--out-dir", type=Path, default=ROOT / "traces")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
-    count, domains, budgets = PRESETS[args.preset]
-    count = count if args.count is None else args.count
-    domains = tuple(dict.fromkeys(args.domains or domains))
-    budgets = tuple(dict.fromkeys(args.k or budgets))
+    count = args.count
+    domains = tuple(dict.fromkeys(args.domains))
+    budgets = tuple(dict.fromkeys(args.k))
     if count < 1 or args.offset < 0 or args.steps < 1:
         parser.error("count and steps must be positive and offset nonnegative")
     if args.target_len <= 64 or min(budgets) < 1:
@@ -64,7 +58,7 @@ def main():
     step_tag = "" if args.steps == 1000 else f"_s{args.steps}"
     prefix = MODEL.split("/")[-1].lower()
     out_dir = args.out_dir.resolve()
-    print(f"{args.preset}: {len(prompts)} prompts, K={budgets}, steps={args.steps}, target_len={length}",
+    print(f"{len(prompts)} prompts, K={budgets}, steps={args.steps}, target_len={length}",
           flush=True)
     plan = []
     for k in budgets:
