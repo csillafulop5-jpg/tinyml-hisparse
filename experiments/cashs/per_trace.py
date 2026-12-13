@@ -7,7 +7,7 @@ Uses the repo's hisim/ and my_policies/, so the numbers match `scripts/bench.py`
   "<policy>@<ratio>"   : miss rate per decode step, mean over layers [T]
   "w/<policy>@<ratio>" : CASHS / CASHS-rank expert weights per step, mean over layers [T, N]
   "experts"            : the expert names (columns of the weights)
-The domain is the trace's parent folder (code / icl / multidoc).
+The domain (code / icl / multidoc) is the trace's parent folder, or looked up in the prompt manifest.
 """
 
 import argparse
@@ -22,6 +22,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]   # repo root: hisim/ and my_policies/
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "experiments"))
+from domains import domain_of  # noqa: E402
 
 POLICIES = ["CASHS", "CASHS-rank", "attention-recency", "s3-fifo", "lru-hisparse", "belady", "random"]
 # The context-length runs used the PriorityCache ARC, which main registers as "arc-prio" (main's
@@ -65,7 +67,8 @@ def main():
     args = ap.parse_args()
 
     path = Path(args.trace)
-    out = Path(args.out_dir) / path.parent.name / path.name
+    domain = domain_of(path)
+    out = Path(args.out_dir) / domain / path.name
     if out.exists():
         print("already done:", out)
         return
@@ -77,7 +80,7 @@ def main():
             res.update(part)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".tmp.npz")
-    np.savez(tmp, **res, domain=path.parent.name)
+    np.savez(tmp, **res, domain=domain)
     tmp.rename(out)                          # only complete files get the final name
     print(f"wrote {out} ({time.time() - t0:.0f} s)")
 

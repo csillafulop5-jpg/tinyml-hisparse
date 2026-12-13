@@ -198,6 +198,8 @@ def main():
                     help="trace for the example plot, relative to results/")
     ap.add_argument("--out", default="plots")
     ap.add_argument("--side", action="store_true", help="only the side-by-side pooled plot for all traces")
+    ap.add_argument("--example-only", action="store_true",
+                    help="only the example plot and the correlations (no per-domain pooled plots)")
     args = ap.parse_args()
 
     root, out = Path(args.results), Path(args.out)
@@ -209,7 +211,7 @@ def main():
     if args.side:
         pooled_side(groups["all"], args.ratio, args.window, out / f"miss_vs_{sfx}_side.png")
         return
-    for name, files in groups.items():
+    for name, files in ({} if args.example_only else groups).items():
         title = "all domains" if name == "all" else DOMAIN_NAMES.get(name, name)
         pooled(files, args.ratio, args.window, title, out / f"miss_vs_{sfx}_{name}.png")
 
