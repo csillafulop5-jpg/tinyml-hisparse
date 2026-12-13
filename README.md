@@ -4,7 +4,8 @@ Which tokens should stay on the GPU when an LLM uses Top-K sparse attention? Thi
 simulator for **GPU KV-cache replacement policies in Top-K sparse attention**, following HiSparse
 ([paper](https://arxiv.org/abs/2608.07009), §4.3). It compares classic policies (LRU, LFU, ARC, LeCaR,
 S3-FIFO, …), an attention-aware policy (Attention-Recency), and **CASHS**, which combines them
-by letting each policy vote on which tokens to evict, against the offline optimum (Bélády).
+by letting each policy vote on which tokens to evict ([how CASHS works](docs/CASHS.md)), against the
+offline optimum (Bélády).
 
 ## Quickstart
 
@@ -67,7 +68,7 @@ hisim/                 the simulator
   policies.py            built-in policies (lru, lru-hisparse, fifo, random, lfu, belady)
   trace.py               Trace load/save
   collect.py             attention hook for trace collection
-my_policies/           the other policies (auto-loaded), including CASHS (lecar_shadow.py)
+my_policies/           the other policies (auto-loaded), including CASHS (lecar_shadow.py, see docs/CASHS.md)
 scripts/
   run_all.sh             runs everything for the paper
   download_traces.sh     downloads the paper's traces from Google Drive
