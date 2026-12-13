@@ -16,6 +16,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from hisim import POLICIES, Trace, simulate  # noqa: E402
+from hisim.performance import performance_rows, write_performance  # noqa: E402
+from scripts.bench import load_policy_files  # noqa: E402
 
 
 def parse_layers(s, L):
@@ -32,6 +34,7 @@ def parse_layers(s, L):
 
 
 def main():
+    load_policy_files()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("trace")
     ap.add_argument("--policies", nargs="+", default=["lru-hisparse", "lru", "fifo", "random", "belady"],
@@ -45,6 +48,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--csv", help="append results to this CSV file")
     ap.add_argument("--per-layer", action="store_true", help="also print per-layer miss rates")
+    ap.add_argument("--perf-out", help="save per-step policy timing and metadata bytes to this CSV")
     args = ap.parse_args()
 
     tr = Trace.load(args.trace)
@@ -54,12 +58,14 @@ def main():
     layers = parse_layers(args.layers, tr.num_layers)
     caps = args.capacities or [int(round(r * tr.k)) for r in args.ratios]
 
-    rows = []
+    rows, perf_rows = [], []
     print(f"\n{'policy':<14}{'capacity':>9}{'x K':>6}{'step-miss':>11}{'overall':>9}{'time':>7}")
     for cap in caps:
         for p in args.policies:
             t0 = time.time()
-            r = simulate(tr, p, cap, layers=layers, seed=args.seed)
+            r = simulate(tr, p, cap, layers=layers, seed=args.seed, profile=bool(args.perf_out))
+            if args.perf_out:
+                perf_rows.extend(performance_rows(r, args.trace, tr.k))
             ms, ov = r.mean_step_miss_rate(args.warmup, layers), r.overall_miss_rate(args.warmup, layers)
             dt = time.time() - t0
             print(f"{p:<14}{cap:>9}{cap / tr.k:>6.2f}{ms * 100:>10.2f}%{ov * 100:>8.2f}%{dt:>6.1f}s")
@@ -70,6 +76,10 @@ def main():
                              mean_step_miss=ms, overall_miss=ov, steps=tr.num_steps,
                              layers=args.layers or "all"))
         print()
+
+    if args.perf_out:
+        write_performance(args.perf_out, perf_rows)
+        print(f"saved performance metrics to {args.perf_out}")
 
     if args.csv:
         new = not Path(args.csv).exists()

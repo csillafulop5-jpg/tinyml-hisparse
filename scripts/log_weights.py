@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from bench import load_policy_files, parse_layers  # noqa: E402
 from hisim import Trace, make_policy, simulate  # noqa: E402
+from hisim.performance import performance_rows, write_performance  # noqa: E402
 
 DEFAULT_TRACE = ROOT / "traces" / "qwen3-4b-thinking-2507_oracle_k2048_100k_idx0.npz"
 
@@ -39,6 +40,7 @@ def main(plot_weights=None, *, default_policy="lecar-all-v2", output_prefix="wei
     ap.add_argument("--gamma", type=float, help="override the policy's loss discount")
     ap.add_argument("--eta", type=float, help="override the policy's inverse temperature")
     ap.add_argument("--out", default=None, help="output path without extension")
+    ap.add_argument("--perf-out", help="save per-step policy timing and metadata bytes to this CSV")
     args = ap.parse_args()
 
     load_policy_files()
@@ -57,7 +59,10 @@ def main(plot_weights=None, *, default_policy="lecar-all-v2", output_prefix="wei
             if not hasattr(p, name):
                 ap.error(f"{args.policy!r} does not support --{name}")
             setattr(p, name, value)
-    res = simulate(tr, p, cap, layers=layers)
+    res = simulate(tr, p, cap, layers=layers, profile=bool(args.perf_out))
+    if args.perf_out:
+        write_performance(args.perf_out, performance_rows(res, args.trace, tr.k))
+        print(f"saved performance metrics to {args.perf_out}")
     names = p.log[0]["experts"]
     W = np.stack([lg["weights"] for lg in p.log])   # [layers, T, N]
     C = np.stack([lg["choices"] for lg in p.log])   # [layers, T]

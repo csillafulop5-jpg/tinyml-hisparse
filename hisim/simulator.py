@@ -22,10 +22,12 @@ also reported.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from time import perf_counter_ns
 
 import numpy as np
 
 from .cache import Cache
+from .performance import MEMORY_FIELDS, input_buffer_ids, metadata_bytes
 from .policies import make_policy
 from .trace import Trace
 
@@ -36,6 +38,8 @@ class SimResult:
     capacity: int
     misses: np.ndarray  # [T, L, H] misses per step per cache
     counts: np.ndarray  # [T, L, H] selected units per step per cache
+
+    performance: np.ndarray | None = None  # [T, 1 + memory categories], summed across caches
 
     def mean_step_miss_rate(self, warmup: int = 0, layers=None) -> float:
         m, c = self._view(warmup, layers)
@@ -66,11 +70,13 @@ class SimResult:
 
 
 def simulate_cache(cache: Cache, stream: list[np.ndarray], new_units: np.ndarray, n_units: int,
-                   capacity: int, scores: list[np.ndarray] | None = None):
+                   capacity: int, scores: list[np.ndarray] | None = None, *, performance=None):
     """Replay one cache's selection stream. Returns (misses[T], counts[T]).
     ``new_units[t]`` = unit generated at step t, or -1 to model no generated tokens."""
     T = len(stream)
     cache.setup(n_units, capacity, stream, new_units, scores)
+    if performance is not None:
+        input_buffers = input_buffer_ids(stream, new_units, scores)
     misses = np.zeros(T, dtype=np.int64)
     counts = np.array([len(s) for s in stream], dtype=np.int64)
 
@@ -87,7 +93,14 @@ def simulate_cache(cache: Cache, stream: list[np.ndarray], new_units: np.ndarray
             hit[sel == new] = True                     # produced on the GPU this step, not fetched
         misses[t] = len(sel) - int(hit.sum())
 
-        cache.access(t, sel, hit, new, None if scores is None else scores[t])
+        step_scores = None if scores is None else scores[t]
+        if performance is None:
+            cache.access(t, sel, hit, new, step_scores)
+        else:
+            start = perf_counter_ns()
+            cache.access(t, sel, hit, new, step_scores)
+            performance[t, 0] += perf_counter_ns() - start
+            performance[t, 1:] += metadata_bytes(cache, input_buffers)
 
         # check what the cache holds now
         after = np.asarray(cache.contents(), dtype=np.int64)
@@ -124,7 +137,7 @@ def _selections(trace: Trace, layer: int, group: int):
 
 
 def simulate(trace: Trace, policy: str | Cache, capacity: int, layers: list[int] | None = None,
-             seed: int = 0) -> SimResult:
+             seed: int = 0, *, profile: bool = False) -> SimResult:
     """Replay every (layer, group) cache of ``trace`` with the given policy and capacity
     (in units: tokens for token-level traces, pages for page-level traces)."""
     cache = make_policy(policy, seed=seed) if isinstance(policy, str) else policy
@@ -137,9 +150,10 @@ def simulate(trace: Trace, policy: str | Cache, capacity: int, layers: list[int]
     counts = np.zeros((T, L, H), dtype=np.int64)
     new_units = np.array([trace.new_unit(t) for t in range(T)], dtype=np.int64)
 
+    performance = np.zeros((T, 1 + len(MEMORY_FIELDS)), dtype=np.int64) if profile else None
     for l in layers:
         for h in range(H):
             stream, sc = _selections(trace, l, h)
             misses[:, l, h], counts[:, l, h] = simulate_cache(cache, stream, new_units, trace.num_units,
-                                                              capacity, sc)
-    return SimResult(cache.name, capacity, misses, counts)
+                                                              capacity, sc, performance=performance)
+    return SimResult(cache.name, capacity, misses, counts, performance)
