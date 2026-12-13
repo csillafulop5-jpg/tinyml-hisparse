@@ -75,7 +75,3 @@ All of these are in the same file and use the same machinery with different expe
 - `lecar-vote` / `lecar-vote-rank`: four attention-recency settings plus LeCaR, ARC and LRU-2.
 - `lecar-vote-1ar` / `lecar-vote-rank-1ar`: the best attention-recency setting plus LeCaR, ARC, LRU-2 and S3-FIFO. Their attention-recency is the tuned `ar-a50-d99-t100` setting, not the default.
 - `lecar-all-v3`, `lecar-all-v3-vote`: earlier follow-the-leader and rank-vote pools over attention-recency settings.
-
-## Figure sources
-
-[figures/](figures/) has the LaTeX/TikZ sources and PDFs. The eviction figure is produced by `gen_eviction.py`. The PNGs above were rendered from the PDFs.
