@@ -26,9 +26,25 @@ For the paper's cross-domain policy comparisons and hyperparameter sensitivity,
 use the config-driven CPU evaluator. It works locally without a GPU or Engaging:
 
 ```bash
-python -m pip install -r requirements-eval.txt
+python -m pip install -r requirements.txt
 python scripts/evaluate.py run --config configs/capacity.json --trace-root traces --out results/capacity_run --workers 1
 ```
+
+On a system with Bash, the shared runner can select these experiments:
+
+```bash
+bash scripts/run_all.sh --experiment capacity --trace-root traces --out results/capacity_run
+bash scripts/run_all.sh --experiment k-sweep --trace-root traces --out results/k_run
+bash scripts/run_all.sh --experiment tau --trace-root traces --out results/tau_run
+```
+
+These commands use existing traces and generate reports after local execution.
+Forward `--workers N`, `--resume`, or `--dry-run` as needed. For CPU Slurm jobs,
+add `--submit --cluster-config configs/engaging.json`; generate the report after
+all jobs finish with `python scripts/evaluate.py report --input OUTPUT_DIR`.
+`--engaging` remains specific to GPU collection in the default workflow.
+Paths are relative to the repository root; `PYTHON` can override `python3` in
+experiment mode. The direct Python command above also works without Bash.
 
 The [evaluation guide](docs/PAPER_EVALUATION.md) describes the required trace layout,
 configs for capacity, collected K=512/1024/2048/4096, and tau=50/100, and the CSV,

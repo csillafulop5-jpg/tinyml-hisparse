@@ -15,8 +15,11 @@ python -m venv .venv
 Activate with `source .venv/bin/activate` on Linux/macOS or `.venv\Scripts\Activate.ps1` in Windows PowerShell. Then:
 
 ```bash
-python -m pip install -r requirements-eval.txt
+python -m pip install -r requirements.txt
 ```
+
+The shared requirements file also installs dependencies for GPU trace collection.
+CPU evaluation itself only needs NumPy and Matplotlib; no GPU is required.
 
 ## Prepare traces
 

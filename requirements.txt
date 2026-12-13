@@ -1,7 +1,9 @@
-# simulator only needs numpy (+ pytest for tests)
+# CPU simulation and report generation
 numpy>=1.26
+matplotlib>=3.8
+# Tests
 pytest>=8
-# trace collection
+# GPU trace collection
 torch>=2.6
 transformers>=5.0
 datasets>=3.0
