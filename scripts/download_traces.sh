@@ -5,12 +5,11 @@
 #   bash scripts/download_traces.sh                 # dev: 3 100k traces + idx0 at 16k-128k (3 GB)
 #   bash scripts/download_traces.sh paper           # the 120 traces (3 domains x 40, 52 GB)
 #   bash scripts/download_traces.sh k-sweep         # K = 512 / 1024 / 4096, 30 prompts per domain (~108 GB)
-#   bash scripts/download_traces.sh long            # the three 5,000-step traces (6 GB)
-#   bash scripts/download_traces.sh dev long        # several sets at once
+#   bash scripts/download_traces.sh dev paper       # several sets at once
 #   bash scripts/download_traces.sh paper --dry-run # only print what would be downloaded
 #
 # Layout (what scripts/run_all.sh, scripts/bench.py and configs/*.json expect):
-#   dev, long  -> traces/*.npz
+#   dev        -> traces/*.npz
 #   paper      -> traces/longbench-100k-k2048-1000steps-<domain>/<domain>/*.npz, plus a link to
 #                 each trace in traces/ so run_all.sh and bench.py find all 120
 #   k-sweep    -> traces/<domain>-k<K>/traces/*.npz
@@ -23,10 +22,10 @@ declare -a SETS=()
 dry_run=false
 for arg in "$@"; do
     case "$arg" in
-        dev|paper|k-sweep|long) SETS+=("$arg") ;;
+        dev|paper|k-sweep) SETS+=("$arg") ;;
         --dry-run) dry_run=true ;;
         -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
-        *) echo "Unknown argument: $arg (use dev, paper, k-sweep, long, --dry-run)" >&2; exit 2 ;;
+        *) echo "Unknown argument: $arg (use dev, paper, k-sweep, --dry-run)" >&2; exit 2 ;;
     esac
 done
 [[ ${#SETS[@]} -gt 0 ]] || SETS=(dev)
@@ -89,13 +88,6 @@ for set in "${SETS[@]}"; do
                      multidoc-k4096:1aF7OexwATDdu_-2EwLfbRqIJBo7pTWt1; do
             name=${entry%%:*} id=${entry#*:}
             zip_set "$name.zip" "$id" "traces/$name" "traces/$name/traces/*.npz"
-        done
-        ;;
-    long)
-        echo "long: idx0, idx2, idx7 with 5,000 decode steps (2 GB each)"
-        for entry in 0:1CdOsaamsSJgX7xSIAOdfZQjWsOpkr9Ai 2:1Abb4hewB5SnLyRm_7MXRil9FB47a_nNh \
-                     7:1pApntgxHUQsWp1ZPK8P-KjDAZDKp_URU; do
-            fetch "${entry#*:}" "traces/qwen3-4b-thinking-2507_oracle_k2048_100k_s5000_idx${entry%%:*}.npz"
         done
         ;;
     esac

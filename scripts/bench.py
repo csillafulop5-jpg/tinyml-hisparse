@@ -3,7 +3,6 @@
 
     python scripts/bench.py                          # small: the 100k traces (paper setting), LRU + Belady
     python scripts/bench.py --suite all              # every trace in traces/ (adds the 16k-128k sweep)
-    python scripts/bench.py --suite long             # the long-decode traces (_steps<STEPS>, e.g. 5,000 steps)
     python scripts/bench.py --add lfu my-policy      # LRU + Belady + extra policies
     python scripts/bench.py --all-policies           # every registered policy
     python scripts/bench.py --steps 200              # replay only the first 200 decode steps (quicker)
@@ -43,9 +42,9 @@ from hisim import POLICIES, Trace, simulate  # noqa: E402
 from hisim.performance import performance_rows, write_performance  # noqa: E402
 
 BASELINES = ["lru-hisparse", "belady"]
-SUITES = {"small": "traces/*_k2048_100k_*.npz", "all": "traces/*_k2048_*.npz",   # K=2048 only: never average
-          "long": "traces/*_k2048_*.npz"}                                  # use --traces for other K values
-LONG = re.compile(r"_s(?:teps)?\d+_idx")  # long-decode traces: only in the "long" suite, never mixed into small / all
+SUITES = {"small": "traces/*_k2048_100k_*.npz", "all": "traces/*_k2048_*.npz"}  # K=2048 only: never average
+                                                                                 # use --traces for other K values
+LONG = re.compile(r"_s(?:teps)?\d+_idx")  # long-decode (_steps<N>) traces: never mixed into the suites; use --traces
 
 
 # ---------------------------------------------------------------- policy plugins
@@ -180,8 +179,7 @@ def print_table(title, miss, policies, ratios):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--suite", choices=SUITES, default="small",
-                    help="small = the 100k-context traces (the paper's setting); all = every 1,000-step trace; "
-                         "long = the long-decode (_steps<STEPS>) traces")
+                    help="small = the 100k-context traces (the paper's setting); all = every 1,000-step trace")
     ap.add_argument("--steps", type=int, help="only replay the first N decode steps (default: all)")
     ap.add_argument("--add", nargs="+", default=[], metavar="POLICY",
                     help="policies to run in addition to lru-hisparse and belady")
@@ -204,8 +202,7 @@ def main():
     pats = args.traces or [SUITES[args.suite]]
     traces = sorted({f for pat in pats for f in (glob.glob(pat) or ([pat] if Path(pat).exists() else []))})
     if not args.traces:
-        want_long = args.suite == "long"
-        traces = [t for t in traces if bool(LONG.search(Path(t).name)) == want_long]
+        traces = [t for t in traces if not LONG.search(Path(t).name)]
 
     if args.list:
         print("traces:")
