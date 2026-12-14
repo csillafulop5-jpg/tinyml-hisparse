@@ -6,7 +6,11 @@ Run the commands below from the repository root. Follow the
 [Quickstart](../README.md#quickstart) to install dependencies and download the
 sample traces. Both commands run on the CPU.
 
-### Benchmark miss rates
+### Quick miss-rate benchmark on three traces
+
+To download the paper set and run all 120 traces, follow the
+[main README](../README.md#more-experiments).
+For a quick sample, this command selects idx0, idx2, and idx7:
 
 ```bash
 python scripts/bench.py \
@@ -17,8 +21,7 @@ python scripts/bench.py \
 
 Have all three trace files in `traces/` for the three-trace comparison. The
 benchmark includes `lru-hisparse` and Bélády automatically and reports miss
-rates at 1×, 2×, and 4× K. See [Benchmark options](BENCHMARK.md) for other trace
-sets and cache sizes.
+rates at 1×, 2×, and 4× K.
 
 ### Plot access time and retained metadata
 
