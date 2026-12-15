@@ -120,3 +120,22 @@ def test_save_load_roundtrip(tmp_path):
     tr2 = Trace.load(p)
     assert np.array_equal(tr.selected, tr2.selected)
     assert tr2.prompt_len == 256 and tr2.meta["model"] == "synthetic"
+
+
+def test_select_victims_override_is_used():
+    """A PriorityCache subclass can pick victims itself (S3-FIFO does) instead of by victim_priority."""
+    base = POLICIES["lru-hisparse"]
+
+    class MostRecentFirst(base):
+        calls = 0
+
+        def select_victims(self, t, units, count):
+            type(self).calls += 1
+            pr = self.victim_priority(t, units)
+            return np.argsort(-pr, kind="stable")[:count]   # the opposite of LRU
+
+    tr = make_synthetic_trace(steps=80, layers=1, k=64, prompt_len=2048, seed=4)
+    lru = simulate(tr, "lru-hisparse", 2 * tr.k).mean_step_miss_rate()
+    mru = simulate(tr, MostRecentFirst(), 2 * tr.k).mean_step_miss_rate()  # simulator checks the rules
+    assert MostRecentFirst.calls > 0
+    assert mru != lru
